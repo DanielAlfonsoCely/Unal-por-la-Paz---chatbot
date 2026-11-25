@@ -116,3 +116,13 @@ Registro de lo que se ha hecho, en orden. Cada vez que se haga un commit con alg
 - Clasificación de la ampliación (Memoria histórica + Participación política, 2011-2021): 18.729/20.135 a las 10:57; INCLUIR 548 · POSIBLE 896 · EXCLUIR 16.940 · REVISAR 345. Termina ~12:10.
 - Marco normativo: segunda base de conocimiento (normas, tipo "Norma") con segundo nodo de recuperación en el chatflow; lista propuesta por validar con la coordinación.
 - Pendiente: Excel de la ampliación, bases de Natalia, paralelo 1 / ctx 16k para la demo, `.stignore` con node_modules y .next, logo oficial (Unimedios), título final.
+
+## 25 nov 2026 (tarde) — Clasificación de la ampliación terminada y Excel de revisión
+
+- Corrida del repositorio terminada (12:11): 20.135/20.135 con gemma4:31b, sin razonamiento, paralelo 2, contexto 8k (`mempol_repo_g31.jsonl`). Resultado: **INCLUIR 548 · POSIBLE 904 · EXCLUIR 18.337 · REVISAR 346** (REVISAR = sin resumen o muy corto; no pasa por el modelo).
+  - Banderas: 346 sin resumen, 122 con cita de evidencia que no aparece literal en el resumen, 19 subidos de EXCLUIR a POSIBLE por la red de términos.
+  - Categorías (INCLUIR + POSIBLE): Memoria histórica y colectiva 494, Participación política 964, las dos 180. Hay 174 POSIBLE sin categoría marcada.
+  - Revisión rápida de una muestra: los INCLUIR se ven bien; los POSIBLE traen algo de ruido (gobierno corporativo, política internacional sin Colombia), como se esperaba con "ante la duda POSIBLE"; los EXCLUIR revisados son técnicos, médicos o empresariales.
+- `datos/Revision_ampliacion_memoria_participacion.xlsx` generado con `armar_excel_ampliacion.py` (hojas Resumen, Cómo leer, Para revisar con 19.789 filas ordenadas INCLUIR → POSIBLE → EXCLUIR, y REVISAR sin resumen). La columna Fuente marca también los documentos del repositorio que ya estaban en Red Paz / Legado 1 / Legado 2.
+- `.stignore` de la laptop: se agregaron `node_modules` y `.next` (no se sincronizan ~670 MB de la UI; se reconstruyen con `npm install` / Docker). Falta hacerlo en la torre y en el Nodo 10 (el `.stignore` no se sincroniza).
+- Siguiente: clasificar las bases de Natalia (`entrada_bases.csv`, 1.036, `--min-resumen 0`); después reiniciar Ollama con paralelo 1 / ctx 16k para la demo.
