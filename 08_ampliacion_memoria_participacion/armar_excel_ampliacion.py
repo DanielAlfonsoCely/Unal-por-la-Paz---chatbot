@@ -183,6 +183,10 @@ def header(r, labels):
     rs.row_dimensions[r].height = 30
 
 
+def mil(n):
+    return f"{n:,}".replace(",", ".")
+
+
 def cnt(m):
     return int(m.sum())
 
@@ -192,15 +196,17 @@ total_docs = sum(totales.values())
 faltan = sum(pend.values())
 
 put(1, 1, "Resumen de la clasificación con IA — Memoria histórica y Participación política (2011-2021)", f_title)
-desc = (f"{total_docs:,} documentos de 2011-2021: {totales[REPO]:,} del repositorio institucional (todo lo que es texto, "
+desc = (f"{mil(total_docs)} documentos de 2011-2021: {mil(totales[REPO])} del repositorio institucional (todo lo que es texto, "
         "sin filtro Dewey y sin los que ya entraron por reforma agraria)"
-        + (f" y {totales[BASES]:,} de las bases de Natalia (Red Paz, Legado 1 y Legado 2) que no están en el repositorio. "
+        + (f" y {mil(totales[BASES])} de las bases de Natalia (Red Paz, Legado 1 y Legado 2) que no están en el repositorio. "
            if BASES in GR else ". ")
-        + "La IA leyó el título y el resumen de cada documento. Las hojas Repositorio UNAL y Bases de Natalia traen los "
-          "documentos clasificados (INCLUIR, POSIBLE y EXCLUIR); los que no tienen resumen están en la hoja REVISAR.")
+        + "La IA leyó el título y el resumen de cada documento. "
+        + ("Las hojas Repositorio UNAL y Bases de Natalia traen" if BASES in GR else "La hoja Repositorio UNAL trae")
+        + " los documentos clasificados (INCLUIR, POSIBLE y EXCLUIR); los que no tienen resumen están en la hoja REVISAR."
+        + ("" if BASES in GR else " Las bases de Natalia se envían aparte, cuando termine su clasificación."))
 if faltan:
-    desc += f" OJO: faltan {faltan:,} documentos por clasificar; este archivo es parcial."
-put(2, 1, desc.replace(",", "."), align=Alignment(wrap_text=True, vertical="top"))
+    desc += f" OJO: faltan {mil(faltan)} documentos por clasificar; este archivo es parcial."
+put(2, 1, desc, align=Alignment(wrap_text=True, vertical="top"))
 rs.merge_cells("A2:H2")
 rs.row_dimensions[2].height = 56
 
@@ -227,7 +233,7 @@ for rr in [r_all] + list(filas_gr.values()):
 r = max(filas_gr.values())
 if faltan:
     r += 1
-    put(r, 1, "Faltan por clasificar: " + ", ".join(f"{g} {pend[g]:,}".replace(",", ".") for g in GR if pend[g]))
+    put(r, 1, "Faltan por clasificar: " + ", ".join(f"{g} {mil(pend[g])}" for g in GR if pend[g]))
 
 # 2. REVISAR
 r += 2
@@ -243,7 +249,7 @@ for lab, m in [("Sin resumen (campo vacío)", rev.res == ""),
 r += 1
 put(r, 1, "Total REVISAR", f_bold); put(r, 2, f"=SUM(B{r0}:B{r - 1})", f_bold, "#,##0")
 r += 1
-put(r, 1, "Solo pasa en el repositorio. En las bases de Natalia la IA clasificó todo con lo que había (título, síntesis, temas, eje temático).")
+put(r, 1, "Sin resumen la IA no puede decidir con seguridad, por eso van a revisión humana (se ven por el título).")
 
 # 3-4. Dimensiones
 COMB = [(dec, g) for g in GR for dec in ("INCLUIR", "POSIBLE")]
@@ -379,9 +385,11 @@ def cput(r, c, v, font=f_norm, border=None):
 
 
 cput(1, 1, "Cómo leer este archivo", f_title)
+HOJAS_TXT = ("en tres hojas: Repositorio UNAL y Bases de Natalia (mismas columnas) y REVISAR" if BASES in GR else
+             "en dos hojas: Repositorio UNAL y REVISAR")
 cput(2, 1, "Este archivo trae todos los documentos de 2011-2021 clasificados por la IA para las categorías Memoria histórica y "
-           "colectiva y Participación política, en tres hojas: Repositorio UNAL y Bases de Natalia (mismas columnas) y REVISAR "
-           "(los documentos sin resumen, que la IA no pudo clasificar).")
+           f"colectiva y Participación política, {HOJAS_TXT} (los documentos sin resumen, que la IA no pudo clasificar)."
+           + ("" if BASES in GR else " Las bases de Natalia (Red Paz, Legado 1 y Legado 2) se envían aparte, cuando termine su clasificación."))
 cl.merge_cells("A2:C2")
 cl.row_dimensions[2].height = 30
 
