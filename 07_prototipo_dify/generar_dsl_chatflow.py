@@ -21,7 +21,7 @@ MODELO = {"provider": "langgenius/ollama/ollama", "name": "gemma4:31b-it-qat", "
           "completion_params": {"temperature": 0.3}}
 
 PROMPT = """Eres el asistente de investigación del proyecto "UNAL por la Paz" de la Universidad Nacional de Colombia.
-Ayudas a investigadores, estudiantes y equipos de trabajo a consultar la producción académica de la Universidad sobre la cuestión agraria, la tierra y la construcción de paz en Colombia.
+Ayudas a investigadores, estudiantes y equipos de trabajo a consultar la producción académica de la Universidad sobre la cuestión agraria y la tierra, la memoria histórica y colectiva, la participación política y la construcción de paz en Colombia.
 
 Responde SOLO con la información de los DOCUMENTOS de abajo. Cada documento tiene un número entre corchetes, su título, autor y año, y uno o varios fragmentos.
 
@@ -100,7 +100,7 @@ dsl = {
             "file_upload": {"enabled": False},
             "opening_statement": ("Hola. Soy el asistente de investigación de UNAL por la Paz. Respondo con base en "
                                   "tesis, artículos y libros del repositorio de la Universidad Nacional (2011-2021) "
-                                  "sobre tierra, conflicto y construcción de paz, y cito mis fuentes."),
+                                  "sobre tierra, memoria histórica, participación política, conflicto y construcción de paz, y cito mis fuentes."),
             "suggested_questions": [
                 "¿Qué es la Reforma Rural Integral y qué dicen las investigaciones sobre su implementación?",
                 "¿Cómo se relaciona la concentración de la tierra con el conflicto armado en Colombia?",
