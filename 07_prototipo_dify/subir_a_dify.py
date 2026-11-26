@@ -258,7 +258,14 @@ def poner_metadatos(base_id, doc_id, campos, valores):
 
 
 def main():
+    global DB, MANIFIESTO, PDFS, ESTADO, NOMBRE_BASE, DESCRIPCION
     ap = argparse.ArgumentParser()
+    ap.add_argument("--db", default=DB, help="DB con los metadatos (formato de armar_db.py)")
+    ap.add_argument("--manifiesto", default=MANIFIESTO)
+    ap.add_argument("--pdfs", default=PDFS, help="carpeta con los PDF descargados")
+    ap.add_argument("--estado", default=ESTADO)
+    ap.add_argument("--nombre-base", default=NOMBRE_BASE, help="maximo 40 caracteres")
+    ap.add_argument("--descripcion", default=DESCRIPCION)
     ap.add_argument("--prueba", action="store_true", help="3 PDF al azar")
     ap.add_argument("--limite", type=int, default=0)
     ap.add_argument("--cola", type=int, default=6, help="maximo de documentos indexandose a la vez")
@@ -266,6 +273,10 @@ def main():
     ap.add_argument("--reintentar", action="store_true",
                     help="borra de la base los documentos con error de indexado y los vuelve a subir")
     args = ap.parse_args()
+    DB, MANIFIESTO, PDFS, ESTADO = args.db, args.manifiesto, args.pdfs, args.estado
+    NOMBRE_BASE, DESCRIPCION = args.nombre_base, args.descripcion
+    if len(NOMBRE_BASE) > 40:
+        sys.exit("El nombre de la base pasa de 40 caracteres")
 
     S.headers["Authorization"] = f"Bearer {leer_clave()}"
     base_id = obtener_o_crear_base()

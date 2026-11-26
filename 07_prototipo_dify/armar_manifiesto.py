@@ -14,7 +14,14 @@ Reglas:
 Uso (desde la carpeta 07_prototipo_dify):
   python armar_manifiesto.py
 Salida: datos/manifiesto_descarga.csv
+
+Otra DB (ej. la ampliación, 26-nov) y consulta a la API para los items que no estan en pesos_archivos.csv
+(corre donde haya acceso a bffrepositorio.unal.edu.co, o sea en el Nodo 10):
+  python armar_manifiesto.py --db ../08_ampliacion_memoria_participacion/datos/DB_ampliacion_INCLUIR_2011-2021.xlsx \
+      --salida ../08_ampliacion_memoria_participacion/datos/manifiesto_ampliacion.csv --api
 """
+import argparse
+import sys
 import os
 import re
 
@@ -38,10 +45,39 @@ def anio(valor):
     return m.group(1) if m else "s.f."
 
 
+def consultar_api(handles):
+    """URLs de los archivos de items que no se midieron el 5-oct (usa medir() de medir_pesos_total.py)."""
+    sys.path.insert(0, os.path.join(AQUI, "..", "03_medicion_pesos"))
+    from medir_pesos_total import medir
+    filas = []
+    for i, h in enumerate(sorted(handles), 1):
+        reg, archivos = medir(h)
+        filas += [{k: str(v) for k, v in a.items()} for a in archivos]
+        if reg.get("estado") != "ok":
+            print(f"  {h}: {reg.get('estado')}")
+        if i % 10 == 0 or i == len(handles):
+            print(f"  API {i}/{len(handles)}")
+    return pd.DataFrame(filas, columns=["handle", "bundle", "nombre", "ext", "bytes", "bitstream_uuid", "md5",
+                                        "url_descarga"])
+
+
 def main():
+    global DB, SALIDA
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--db", default=DB)
+    ap.add_argument("--salida", default=SALIDA)
+    ap.add_argument("--api", action="store_true", help="consulta la API para los items que no estan en pesos_archivos.csv")
+    a = ap.parse_args()
+    DB, SALIDA = a.db, a.salida
     db = pd.read_excel(DB, dtype=str)
     db["handle"] = "unal/" + db["ID"].str.strip()
     arch = pd.read_csv(PESOS, dtype=str, encoding="utf-8-sig")
+    faltan = set(db["handle"]) - set(arch["handle"])
+    if faltan and a.api:
+        print(f"Consultando la API para {len(faltan)} items que no estan en pesos_archivos.csv...")
+        arch = pd.concat([arch, consultar_api(faltan)], ignore_index=True)
+    elif faltan:
+        print(f"OJO: {len(faltan)} items no estan en pesos_archivos.csv (quedan sin_pdf; usa --api)")
     # PDF y archivos con extension rara (ej. nombre que termina en ".2014" o sin
     # extension): se intentan, y el descargador confirma por la cabecera %PDF.
     NO_PDF = {"epub", "jpg", "jpeg", "png", "xlsx", "xls", "pps", "ppt", "pptx", "doc",
@@ -69,8 +105,9 @@ def main():
     # choques de nombre entre items distintos
     con_nombre = m["nombre_destino"] != ""
     choque = con_nombre & m.duplicated("nombre_destino", keep=False)
-    m.loc[choque, "nombre_destino"] = m.loc[choque].apply(
-        lambda r: r["nombre_destino"][:-4] + f" [unal-{r['id']}].pdf", axis=1)
+    if choque.any():
+      m.loc[choque, "nombre_destino"] = m.loc[choque].apply(
+          lambda r: r["nombre_destino"][:-4] + f" [unal-{r['id']}].pdf", axis=1)
     assert m.loc[con_nombre, "nombre_destino"].is_unique
 
     m.to_csv(SALIDA, index=False, encoding="utf-8-sig")
