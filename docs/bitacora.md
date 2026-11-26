@@ -144,3 +144,11 @@ Registro de lo que se ha hecho, en orden. Cada vez que se haga un commit con alg
 - Arrancan solos al prender: sshd, tailscaled, ollama, docker (Dify y la UI, `restart: unless-stopped`), syncthing, proxy-nothink, ngrok-ui y el aviso de healthchecks. A mano (tmux): las clasificaciones, descargas y subidas.
 - Lección: no pegar `sudo -v` junto con más líneas; el pegado se toma como contraseña y faillock bloquea sudo ~10 min (un reinicio lo limpia).
 - Ampliación al chat (preparado, `bc55213`): `08_ampliacion_memoria_participacion/armar_db_ampliacion.py` → `DB_ampliacion_INCLUIR_2011-2021.xlsx` (548); `armar_manifiesto.py --db ... --salida ... --api` consulta la API para los 92 items que no se midieron el 5-oct (no pasaban el filtro Dewey); `subir_a_dify.py` acepta `--db --manifiesto --pdfs --estado --nombre-base --descripcion`. La ampliación va en una base aparte ("Memoria y participación 2011-2021") para poder quitarla si empeora las respuestas. Natalia aprobó que los INCLUIR entren directo (26-nov).
+
+## 26 nov 2026 (mediodía) — Bases de Natalia con tres temas (Tierras + Memoria + Participación)
+
+- Corrección: la corrida mem-pol de las bases sí terminó el 25-nov a las 16:01 (1.036/1.036: INCLUIR 536 · POSIBLE 441 · EXCLUIR 59), antes del apagón; lo de "953" era una copia a medio sincronizar.
+- Las bases nunca se habían evaluado para Tierras. Decisión: reclasificar los 1.178 de las bases con un prompt de **tres categorías**, cada una con su dimensión central/secundaria/contexto/ninguna.
+- `10_bases_natalia_tres_temas/`: `prompt_clasificacion.py` (`tres-temas-v1-2026-11-26`: une el v1 agrario y el mem-pol-v1 sin cambiar sus criterios; campos `dimension_tierras`, `dimension_memoria`, `dimension_participacion`, `tecnico_agronomico`; red de términos = unión de las dos), copia de `clasificar_ia.py` y `evaluar_tierras.py` (evalúa solo Tierras contra la muestra de Natalia: central → INCLUIR, secundaria/contexto → POSIBLE).
+- `08_ampliacion_memoria_participacion/armar_excel_ampliacion.py`: `--repo` y `--bases` opcionales (se puede armar con una sola fuente); si la clasificación trae `dimension_tierras`, agrega la columna Tierras y sus tablas; secciones numeradas solas; hoja REVISAR solo si hay.
+- La prueba con el equipo pasó al viernes 27-nov; la presentación a la Vicerrectoría, a la semana siguiente.
