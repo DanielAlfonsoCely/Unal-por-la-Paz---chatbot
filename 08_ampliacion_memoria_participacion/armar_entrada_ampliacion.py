@@ -170,20 +170,21 @@ bases_por_titulo = {}
 
 
 def agregar_base(nombre, prefijo, regs):
+    fuente = nombre.replace(" (sin año)", "")
     nuevos = dup_repo = dup_base = fuera = sin_anio = 0
     for r in regs:
-        if r["Año"] is None:
-            sin_anio += 1; continue
-        if not (ANIO_MIN <= r["Año"] <= ANIO_MAX):
+        if r["Año"] is not None and not (ANIO_MIN <= r["Año"] <= ANIO_MAX):
             fuera += 1; continue
         en_repo, tipo = buscar_en_repo(r["Título"], r["Año"], r["Link"])
         if tipo == "mismo":
-            if nombre not in en_repo["Fuente"]:
-                en_repo["Fuente"] += "; " + nombre
+            if fuente not in en_repo["Fuente"]:
+                en_repo["Fuente"] += "; " + fuente
             dup_repo += 1; continue
         obs = []
         if tipo:
             obs.append(f"Posible duplicado de {en_repo['ID']} {tipo}: {en_repo['Título'][:80]}")
+        if r["Año"] is None:               # 26-nov: los sin año también se revisan (no se sabe si son de 2011-2021)
+            obs.append("Sin año"); sin_anio += 1
         if not r["Link"]:
             obs.append("Sin enlace")
         if NO_ACADEMICO.search(r.get("Tipo", "")):
@@ -194,12 +195,12 @@ def agregar_base(nombre, prefijo, regs):
             k = f"{k}|{r['Año']}"
         if k in bases_por_titulo:
             f = bases_por_titulo[k]
-            if nombre not in f["Fuente"]:
-                f["Fuente"] += "; " + nombre
+            if fuente not in f["Fuente"]:
+                f["Fuente"] += "; " + fuente
             if len(r["Resumen"]) > len(f["Resumen"]):
                 f["Resumen"] = r["Resumen"]
             dup_base += 1; continue
-        f = {**r, "ID": f"{prefijo}-{r['_id']}", "Fuente": nombre, "Grupo": 4}
+        f = {**r, "ID": f"{prefijo}-{r['_id']}", "Fuente": fuente, "Grupo": 4}
         f.pop("_id")
         bases_por_titulo[k] = f
         filas_bases.append(f); nuevos += 1
@@ -245,12 +246,18 @@ def leer_base_final(ruta):
 
 
 # Nombres que pidió Natalia: Legado 2 = base de William Mancera (9-nov), Legado 1 = Legado de octubre (377), Red Paz = "Base final 2010-2021"
+bases = []
 if args.william:
-    agregar_base("Legado 2", "L2", leer_legado(args.william))
+    bases.append(("Legado 2", "L2", leer_legado(args.william)))
 if args.legado:
-    agregar_base("Legado 1", "L1", leer_legado(args.legado))
+    bases.append(("Legado 1", "L1", leer_legado(args.legado)))
 if args.base_final:
-    agregar_base("Red Paz", "RP", leer_base_final(args.base_final))
+    bases.append(("Red Paz", "RP", leer_base_final(args.base_final)))
+# 26-nov: primero las filas con año y al final las sin año, para que un sin año no "tape" a su gemelo con año
+for nombre, prefijo, regs in bases:
+    agregar_base(nombre, prefijo, [r for r in regs if r["Año"] is not None])
+for nombre, prefijo, regs in bases:
+    agregar_base(nombre + " (sin año)", prefijo, [r for r in regs if r["Año"] is None])
 
 GRUPOS = {1: "1 Repositorio (sociales, humanas, artes)", 2: "2 Repositorio (otras facultades, pasa Dewey)",
           3: "3 Repositorio (resto)", 4: "4 Bases de Natalia"}
@@ -267,7 +274,7 @@ if filas_bases:
     b["Grupo"] = b["Grupo"].map(GRUPOS)
     b[COLS + ["Observaciones"]].to_csv("entrada_bases.csv", index=False, encoding="utf-8-sig")
     log.append(f"\nentrada_bases.csv: {len(b)} documentos de las bases que no están en el repositorio")
-    for o in ["Posible duplicado", "Sin enlace", "Tipo no académico"]:
+    for o in ["Posible duplicado", "Sin año", "Sin enlace", "Tipo no académico"]:
         log.append(f"  con '{o}': {b['Observaciones'].str.contains(o).sum()}")
     log.append(f"  sin ninguna observación: {(b['Observaciones'] == '').sum()}")
     log.append(f"  con enlace: {b['Link'].str.startswith('http').sum()} (las demás se clasifican igual, con título y temas)")
