@@ -6,6 +6,9 @@ DB de la ampliación (Memoria histórica/colectiva y Participación política): 
 Uso (desde 08_ampliacion_memoria_participacion):
   python armar_db_ampliacion.py "../fuentes/Reporte de Objetos Dspace 10 jun 2026 (1).xlsx" \
       datos/mempol_repo_g31.jsonl datos/DB_ampliacion_INCLUIR_2011-2021.xlsx
+Con un 4.o argumento elige otra decisión (por defecto INCLUIR), ej. los POSIBLE:
+  python armar_db_ampliacion.py "../fuentes/Reporte de Objetos Dspace 10 jun 2026 (1).xlsx" \
+      datos/mempol_repo_g31.jsonl datos/DB_ampliacion_POSIBLE_2011-2021.xlsx POSIBLE
 """
 import json, sys
 import pandas as pd
@@ -13,13 +16,14 @@ from openpyxl import Workbook
 from openpyxl.styles import Font, Alignment, Border, Side
 
 REPORTE, JSONL, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
+DECISION = sys.argv[4] if len(sys.argv) > 4 else "INCLUIR"  # ej. POSIBLE (28-nov)
 print("Leyendo el reporte (1-2 min)...")
 c = pd.read_excel(REPORTE, dtype=str)
 ids = set()
 for l in open(JSONL, encoding="utf-8"):
     if l.strip():
         r = json.loads(l)
-        if r["decision_final"] == "INCLUIR":
+        if r["decision_final"] == DECISION:
             ids.add(r["id"].replace("REPO-", ""))
 orig = ['comm_3', 'comm_2', 'comm_1', 'collection', 'handle', 'Fecha de publicación', 'Fecha del documento',
         'Título', 'Autor', 'Tipo', 'Modalidad', 'Publisher', 'identifier_eprints', 'Dewey', 'Publisher program',

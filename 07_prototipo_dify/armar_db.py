@@ -3,6 +3,7 @@ Arma la DB tentativa: los documentos INCLUIR de 2011-2021 con todas las columnas
 objetos (reordenadas y renombradas, ID = número del handle). Sin columnas de la IA.
 
 Uso:  python armar_db.py candidatos_todos_anios.csv total_g31.xlsx DB_prototipo_INCLUIR_2011-2021.xlsx
+4.o argumento opcional = otra decisión, ej.: ... DB_agrario_POSIBLE_2011-2021.xlsx POSIBLE
 """
 import sys
 import pandas as pd
@@ -10,9 +11,10 @@ from openpyxl import Workbook
 from openpyxl.styles import Font, Alignment, Border, Side
 
 CSV, CLASIF, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
+DECISION = sys.argv[4] if len(sys.argv) > 4 else "INCLUIR"  # ej. POSIBLE (28-nov)
 c = pd.read_csv(CSV, low_memory=False)
 k = pd.read_excel(CLASIF, sheet_name="Resultados", usecols=["ID", "Decisión IA", "Prioridad (2011-2021)"])
-ids = set(k[(k["Decisión IA"] == "INCLUIR") & (k["Prioridad (2011-2021)"] == "Sí")].ID)
+ids = set(k[(k["Decisión IA"] == DECISION) & (k["Prioridad (2011-2021)"] == "Sí")].ID)
 orig = ['comm_3', 'comm_2', 'comm_1', 'collection', 'handle', 'Fecha de publicación', 'Fecha del documento',
         'Título', 'Autor', 'Tipo', 'Modalidad', 'Publisher', 'identifier_eprints', 'Dewey', 'Publisher program',
         'Línea de Investigación', 'Grupo de Investigación', 'Área curricular', 'Direct', 'subject', 'Abstract']
