@@ -1,6 +1,6 @@
 """
 Excel temporal para Natalia/Daniela: solo los documentos de las bases externas que entran
-y que NO se pudieron bajar solos (a mano). Por ahora solo los que tienen link (los sin link van en una segunda entrega).
+y que NO se pudieron bajar solos (a mano). Hojas "Con link" y "Sin link" (sin hoja de instrucciones).
 Entrada: datos/filtro_bases_externas.csv y datos/resultados_descarga_bases.csv
 Salida:  datos/Descarga_manual_bases_externas.xlsx
 """
@@ -30,26 +30,11 @@ con = entra[entra.Link != ""].sort_values("N.º")
 sin = entra[entra.Link == ""].sort_values("N.º")
 
 wb = Workbook()
-ws = wb.active
-ws.title = "Cómo usar"
-texto = [
-    "Documentos de las bases externas (Red Paz, Legado 1 y Legado 2) para descargar a mano",
-    "",
-    "Estos documentos ya pasaron el filtro de temas y entran al chat, pero no se pudieron descargar de forma automática.",
-    "Los que sí se pudieron bajar solos no aparecen aquí.",
-    "",
-    "Hoja \"Con link\": abrir el link y descargar el PDF.",
-    "",
-    "Por favor guarden cada PDF con el N.º como nombre (por ejemplo, el N.º 12 se guarda como 0012.pdf).",
-    "En \"¿Lo conseguí?\" marquen Sí o No, y en Comentarios cualquier nota (por ejemplo, si solo está impreso o en otro sitio).",
-]
-for i, t in enumerate(texto, 1):
-    ws.cell(i, 1, t).font = Font(bold=(i == 1), size=12 if i == 1 else 11)
-ws.column_dimensions["A"].width = 120
+wb.remove(wb.active)
 
 cols = ["N.º", "Título", "Autor", "Año", "Link", "¿Lo conseguí?", "Comentarios"]
 anchos = [7, 70, 30, 7, 60, 14, 40]
-for nombre, df in [("Con link", con)]:  # "Sin link" queda para una segunda entrega
+for nombre, df in [("Con link", con), ("Sin link", sin)]:
     h = wb.create_sheet(nombre)
     usar = cols if nombre == "Con link" else [c for c in cols if c != "Link"]
     for j, c in enumerate(usar, 1):
