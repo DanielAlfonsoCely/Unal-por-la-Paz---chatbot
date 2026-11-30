@@ -9,7 +9,9 @@ Flujo v2:
          tipo y sede → Buscar (año + tipo + sede)    solo tipo → Buscar (año + tipo)
          solo sede → Buscar (año + sede)             ninguno → Buscar (solo año)
     → Unir resultados (agregador de variables)
-    → [Code 1: armar_contexto]
+  En paralelo desde Code 0: Buscar contexto general (base "Contexto paz", sin filtros, máx. 2 fragmentos y solo si
+  pasan el umbral de puntaje del nodo) — 30-nov
+    → [Code 1: armar_contexto] (espera las dos búsquedas)
     → IF/ELSE "¿Encontró documentos?"
          no → Respuesta fija (sin gastar el LLM)
          sí → LLM → [Code 2: anexar_fuentes] → Respuesta
@@ -73,9 +75,11 @@ def main(anio_desde: str, anio_hasta: str, tipo: str, sede: str) -> dict:
 # =====================================================================
 # CODE 1 — armar_contexto
 # Entradas: result (array[object]) ← salida del agregador "Unir resultados";  filtros (string) ← resumen del Code 0
-# Salidas:  contexto (string), fuentes (string, JSON), n_fuentes (number), aviso_vacio (string)
+#           contexto_general (array[object]) ← "Buscar contexto general" (base "Contexto paz"; puede venir vacío)
+# Salidas:  contexto (string, documentos UNAL [1]..), contexto_ref (string, documentos de contexto [A]..),
+#           fuentes (string, JSON), n_fuentes (number: UNAL + contexto), aviso_vacio (string)
 # =====================================================================
-def main(result: list, filtros: str) -> dict:
+def main(result: list, filtros: str, contexto_general: list) -> dict:
     import json
 
     def meta_de(item):
@@ -115,7 +119,29 @@ def main(result: list, filtros: str) -> dict:
         bloques.append(f"{cabecera}\n{texto}")
         fuentes.append({"n": n, "titulo": d["titulo"], "autor": d["autor"], "anio": anio, "link": d["link"]})
 
-    contexto = "\n\n========\n\n".join(bloques) if bloques else "(No se recuperó ningún documento.)"
+    contexto = "\n\n========\n\n".join(bloques) if bloques else "(No se recuperó ningún documento del repositorio UNAL.)"
+
+    # documentos de contexto general (no hacen parte del repositorio UNAL): letras [A], [B] para no confundirlos con los [n]
+    refs, orden_r = {}, []
+    for item in contexto_general or []:
+        m = meta_de(item)
+        clave = m.get("document_id") or m.get("document_name") or item.get("title")
+        if clave not in refs:
+            refs[clave] = {"titulo": m.get("titulo") or item.get("title") or "Documento de contexto",
+                           "autor": m.get("autor") or "", "anio": m.get("anio") or "",
+                           "link": m.get("link_repositorio") or "", "fragmentos": []}
+            orden_r.append(clave)
+        refs[clave]["fragmentos"].append((item.get("content") or "").strip())
+    bloques_r = []
+    for i, clave in enumerate(orden_r):
+        d, letra = refs[clave], "ABCDEFGH"[i]
+        anio = str(d["anio"]).split(".")[0] if d["anio"] != "" else ""
+        detalles = ", ".join(x for x in [d["autor"], anio] if x)
+        cab = f"[{letra}] {d['titulo']}" + (f" — {detalles}" if detalles else "")
+        bloques_r.append(cab + "\n" + "\n...\n".join(f for f in d["fragmentos"] if f))
+        fuentes.append({"n": letra, "titulo": d["titulo"], "autor": d["autor"], "anio": anio, "link": d["link"],
+                        "contexto": True})
+    contexto_ref = "\n\n========\n\n".join(bloques_r) if bloques_r else "(Ninguno para esta pregunta.)"
     if filtros:
         aviso = (f"No encontré documentos sobre eso con los filtros elegidos ({filtros}). "
                  "Prueba ampliar el rango de años o quitar algún filtro. "
@@ -123,8 +149,8 @@ def main(result: list, filtros: str) -> dict:
     else:
         aviso = ("No encontré documentos del repositorio relacionados con tu pregunta. "
                  "Prueba reformularla con otras palabras o de forma más concreta.")
-    return {"contexto": contexto, "fuentes": json.dumps(fuentes, ensure_ascii=False), "n_fuentes": len(fuentes),
-            "aviso_vacio": aviso}
+    return {"contexto": contexto, "contexto_ref": contexto_ref, "fuentes": json.dumps(fuentes, ensure_ascii=False),
+            "n_fuentes": len(fuentes), "aviso_vacio": aviso}
 
 
 # =====================================================================
@@ -153,28 +179,33 @@ def main(respuesta: str, fuentes: str) -> dict:
         lista = json.loads(fuentes or "[]")
     except Exception:
         lista = []
-    por_n = {f["n"]: f for f in lista}
+    por_n = {str(f["n"]): f for f in lista}   # "1", "2"... (UNAL) y "A", "B" (contexto general)
 
     citados = []
-    for c in re.finditer(r"\[(\d+(?:\s*,\s*\d+)*)\]", texto):
+    for c in re.finditer(r"\[((?:\d+|[A-H])(?:\s*,\s*(?:\d+|[A-H]))*)\]", texto):
         for x in c.group(1).split(","):
-            k = int(x.strip())
+            k = x.strip()
             if k in por_n and k not in citados:
                 citados.append(k)
 
+    def linea(k, texto_link):
+        f = por_n[k]
+        ref = f"**[{k}]** {f['titulo']}"
+        extra = ", ".join(x for x in [f.get("autor", ""), f.get("anio", "")] if x)
+        if extra:
+            ref += f" ({extra})"
+        if f.get("link"):
+            ref += f" — [{texto_link}]({f['link']})"
+        return ref
+
     final = texto
-    if citados:                       # sin citas válidas → sin lista de fuentes
-        lineas = []
-        for k in citados:
-            f = por_n[k]
-            ref = f"**[{k}]** {f['titulo']}"
-            extra = ", ".join(x for x in [f.get("autor", ""), f.get("anio", "")] if x)
-            if extra:
-                ref += f" ({extra})"
-            if f.get("link"):
-                ref += f" — [Ver en el Repositorio UNAL]({f['link']})"
-            lineas.append(ref)
-        final += "\n\n---\n**Fuentes**\n\n" + "\n\n".join(lineas)
+    unal = [k for k in citados if k.isdigit()]         # en el orden en que se citan (como antes)
+    refs = sorted(k for k in citados if not k.isdigit())
+    if unal:                          # sin citas válidas → sin lista de fuentes
+        final += "\n\n---\n**Fuentes**\n\n" + "\n\n".join(linea(k, "Ver en el Repositorio UNAL") for k in unal)
+    if refs:
+        final += ("\n\n" if unal else "\n\n---\n") + "**Documentos de referencia** (contexto general, no hacen " \
+                 "parte del repositorio UNAL)\n\n" + "\n\n".join(linea(k, "Ver documento") for k in refs)
     if sugerencias and citados:
         final += "\n\n<!--sugerencias:" + json.dumps(sugerencias, ensure_ascii=False) + "-->"
     return {"final": final}

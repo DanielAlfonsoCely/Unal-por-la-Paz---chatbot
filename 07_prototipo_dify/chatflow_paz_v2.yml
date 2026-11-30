@@ -492,6 +492,45 @@ workflow:
               embedding_model_name: bge-m3
             keyword_setting:
               keyword_weight: 0.3
+    - id: buscar_contexto
+      type: custom
+      position:
+        x: 900
+        y: 800
+      positionAbsolute:
+        x: 900
+        y: 800
+      sourcePosition: right
+      targetPosition: left
+      width: 244
+      height: 90
+      data:
+        desc: ''
+        selected: false
+        type: knowledge-retrieval
+        title: Buscar contexto general
+        dataset_ids: []
+        query_variable_selector:
+        - sys
+        - query
+        retrieval_mode: multiple
+        metadata_filtering_mode: disabled
+        multiple_retrieval_config:
+          top_k: 2
+          score_threshold: null
+          reranking_enable: false
+          reranking_mode: weighted_score
+          reranking_model:
+            provider: ''
+            model: ''
+          weights:
+            weight_type: customized
+            vector_setting:
+              vector_weight: 0.7
+              embedding_provider_name: langgenius/ollama/ollama
+              embedding_model_name: bge-m3
+            keyword_setting:
+              keyword_weight: 0.3
     - id: unir
       type: custom
       position:
@@ -538,7 +577,7 @@ workflow:
         title: Armar contexto con fuentes
         code_language: python3
         code: |
-          def main(result: list, filtros: str) -> dict:
+          def main(result: list, filtros: str, contexto_general: list) -> dict:
               import json
 
               def meta_de(item):
@@ -578,7 +617,29 @@ workflow:
                   bloques.append(f"{cabecera}\n{texto}")
                   fuentes.append({"n": n, "titulo": d["titulo"], "autor": d["autor"], "anio": anio, "link": d["link"]})
 
-              contexto = "\n\n========\n\n".join(bloques) if bloques else "(No se recuperó ningún documento.)"
+              contexto = "\n\n========\n\n".join(bloques) if bloques else "(No se recuperó ningún documento del repositorio UNAL.)"
+
+              # documentos de contexto general (no hacen parte del repositorio UNAL): letras [A], [B] para no confundirlos con los [n]
+              refs, orden_r = {}, []
+              for item in contexto_general or []:
+                  m = meta_de(item)
+                  clave = m.get("document_id") or m.get("document_name") or item.get("title")
+                  if clave not in refs:
+                      refs[clave] = {"titulo": m.get("titulo") or item.get("title") or "Documento de contexto",
+                                     "autor": m.get("autor") or "", "anio": m.get("anio") or "",
+                                     "link": m.get("link_repositorio") or "", "fragmentos": []}
+                      orden_r.append(clave)
+                  refs[clave]["fragmentos"].append((item.get("content") or "").strip())
+              bloques_r = []
+              for i, clave in enumerate(orden_r):
+                  d, letra = refs[clave], "ABCDEFGH"[i]
+                  anio = str(d["anio"]).split(".")[0] if d["anio"] != "" else ""
+                  detalles = ", ".join(x for x in [d["autor"], anio] if x)
+                  cab = f"[{letra}] {d['titulo']}" + (f" — {detalles}" if detalles else "")
+                  bloques_r.append(cab + "\n" + "\n...\n".join(f for f in d["fragmentos"] if f))
+                  fuentes.append({"n": letra, "titulo": d["titulo"], "autor": d["autor"], "anio": anio, "link": d["link"],
+                                  "contexto": True})
+              contexto_ref = "\n\n========\n\n".join(bloques_r) if bloques_r else "(Ninguno para esta pregunta.)"
               if filtros:
                   aviso = (f"No encontré documentos sobre eso con los filtros elegidos ({filtros}). "
                            "Prueba ampliar el rango de años o quitar algún filtro. "
@@ -586,8 +647,8 @@ workflow:
               else:
                   aviso = ("No encontré documentos del repositorio relacionados con tu pregunta. "
                            "Prueba reformularla con otras palabras o de forma más concreta.")
-              return {"contexto": contexto, "fuentes": json.dumps(fuentes, ensure_ascii=False), "n_fuentes": len(fuentes),
-                      "aviso_vacio": aviso}
+              return {"contexto": contexto, "contexto_ref": contexto_ref, "fuentes": json.dumps(fuentes, ensure_ascii=False),
+                      "n_fuentes": len(fuentes), "aviso_vacio": aviso}
         variables:
         - variable: result
           value_selector:
@@ -599,8 +660,16 @@ workflow:
           - prep
           - resumen
           value_type: string
+        - variable: contexto_general
+          value_selector:
+          - buscar_contexto
+          - result
+          value_type: array[object]
         outputs:
           contexto:
+            type: string
+            children: null
+          contexto_ref:
             type: string
             children: null
           fuentes:
@@ -690,27 +759,31 @@ workflow:
         prompt_template:
         - id: sistema-paz-v3
           role: system
-          text: |-
+          text: |
             Eres el asistente de investigación del proyecto "UNAL por la Paz" de la Universidad Nacional de Colombia.
             Ayudas a investigadores, estudiantes y equipos de trabajo a consultar la producción académica de la Universidad sobre la cuestión agraria y la tierra, la memoria histórica y colectiva, la participación política y la construcción de paz en Colombia.
 
-            Responde SOLO con la información de los DOCUMENTOS de abajo. Cada documento tiene un número entre corchetes, su título, autor y año, y uno o varios fragmentos.
+            Responde SOLO con la información de los DOCUMENTOS (producción de la UNAL) y del CONTEXTO GENERAL de abajo. Cada documento de la UNAL tiene un número entre corchetes ([1], [2]...), su título, autor y año, y uno o varios fragmentos. Los documentos del CONTEXTO GENERAL llevan una letra ([A], [B]) y NO hacen parte del repositorio de la UNAL.
 
             Reglas:
-            1. Cada afirmación que saques de un documento lleva su número al final, así: [2] o [1, 3]. Usa solo los números que aparecen abajo. No inventes títulos, autores, capítulos ni páginas.
-            2. Si los documentos no responden la pregunta, dilo claramente en una o dos frases, SIN números entre corchetes, y sugiere cómo reformular la pregunta. No completes con conocimiento propio.
+            1. Cada afirmación que saques de un documento lleva su número al final, así: [2] o [1, 3]. Usa solo los números y letras que aparecen abajo. No inventes títulos, autores, capítulos ni páginas.
+            2. Si ni los documentos ni el contexto general responden la pregunta, dilo claramente en una o dos frases, SIN números entre corchetes, y sugiere cómo reformular la pregunta. No completes con conocimiento propio.
             3. Si los documentos responden solo una parte, responde esa parte y aclara qué falta.
             4. Estilo analítico: organiza la respuesta (contexto, hallazgos principales, diferencias entre autores si las hay). Si dos documentos se contradicen, muéstralo.
             5. Cuando sea útil, nombra el documento en el texto ("En la tesis de X (2018) [3]...").
             6. No escribas una lista de fuentes al final: el sistema la agrega sola.
             7. Responde en el idioma de la pregunta.
             8. Al final, en una línea aparte, escribe exactamente "SUGERENCIAS:" seguido de 3 preguntas separadas por " | ". Deben invitar a profundizar (por qué, qué implicó, qué tensiones, diferencias o consecuencias aparecen...) y salir de lo que dicen los DOCUMENTOS de abajo. Cada pregunta debe nombrar el autor, el caso, el lugar o el tema concreto del documento del que sale (por ejemplo "¿Por qué Barreto Romero ve las Zonas de Reserva Campesina como una herramienta de ordenamiento territorial en Cabrera?"), para que al preguntarla se encuentre ese mismo documento. No uses números de documento ([1], [2]...). Si no encontraste información, sugiere 3 formas más concretas de preguntar sobre el tema del proyecto.
+            9. El CONTEXTO GENERAL ([A], [B]) sirve para definir conceptos y dar el marco: qué dice el Acuerdo Final, definiciones, hechos generales del conflicto. Cítalo con su letra, así: [A]. La evidencia principal debe venir de los DOCUMENTOS de la UNAL [n]: úsalo para explicar, no para reemplazarlos. Si solo el contexto general responde, dilo ("Los documentos de la UNAL encontrados no tratan esto directamente; según el Acuerdo Final [A]..."). Nunca presentes un documento de contexto como parte del repositorio de la UNAL. Si dice "(Ninguno para esta pregunta.)", ignóralo.
 
-            FILTROS QUE ELIGIÓ EL USUARIO (los documentos de abajo ya vienen filtrados así; si está vacío, no hay filtros): {{#prep.resumen#}}
+            FILTROS QUE ELIGIÓ EL USUARIO (los DOCUMENTOS de la UNAL ya vienen filtrados así; el contexto general no se filtra; si está vacío, no hay filtros): {{#prep.resumen#}}
             Si hay filtros, tenlos en cuenta al responder (por ejemplo "en los documentos de 2015 a 2018...") y, si no encuentras la respuesta, aclara que la búsqueda estuvo limitada por esos filtros.
 
             DOCUMENTOS:
             {{#code_contexto.contexto#}}
+
+            CONTEXTO GENERAL (no hace parte del repositorio de la UNAL; documentos de referencia como el Acuerdo Final o informes de la Comisión de la Verdad y del Centro Nacional de Memoria Histórica):
+            {{#code_contexto.contexto_ref#}}
         memory:
           query_prompt_template: '{{#sys.query#}}'
           role_prefix:
@@ -757,28 +830,33 @@ workflow:
                   lista = json.loads(fuentes or "[]")
               except Exception:
                   lista = []
-              por_n = {f["n"]: f for f in lista}
+              por_n = {str(f["n"]): f for f in lista}   # "1", "2"... (UNAL) y "A", "B" (contexto general)
 
               citados = []
-              for c in re.finditer(r"\[(\d+(?:\s*,\s*\d+)*)\]", texto):
+              for c in re.finditer(r"\[((?:\d+|[A-H])(?:\s*,\s*(?:\d+|[A-H]))*)\]", texto):
                   for x in c.group(1).split(","):
-                      k = int(x.strip())
+                      k = x.strip()
                       if k in por_n and k not in citados:
                           citados.append(k)
 
+              def linea(k, texto_link):
+                  f = por_n[k]
+                  ref = f"**[{k}]** {f['titulo']}"
+                  extra = ", ".join(x for x in [f.get("autor", ""), f.get("anio", "")] if x)
+                  if extra:
+                      ref += f" ({extra})"
+                  if f.get("link"):
+                      ref += f" — [{texto_link}]({f['link']})"
+                  return ref
+
               final = texto
-              if citados:                       # sin citas válidas → sin lista de fuentes
-                  lineas = []
-                  for k in citados:
-                      f = por_n[k]
-                      ref = f"**[{k}]** {f['titulo']}"
-                      extra = ", ".join(x for x in [f.get("autor", ""), f.get("anio", "")] if x)
-                      if extra:
-                          ref += f" ({extra})"
-                      if f.get("link"):
-                          ref += f" — [Ver en el Repositorio UNAL]({f['link']})"
-                      lineas.append(ref)
-                  final += "\n\n---\n**Fuentes**\n\n" + "\n\n".join(lineas)
+              unal = [k for k in citados if k.isdigit()]         # en el orden en que se citan (como antes)
+              refs = sorted(k for k in citados if not k.isdigit())
+              if unal:                          # sin citas válidas → sin lista de fuentes
+                  final += "\n\n---\n**Fuentes**\n\n" + "\n\n".join(linea(k, "Ver en el Repositorio UNAL") for k in unal)
+              if refs:
+                  final += ("\n\n" if unal else "\n\n---\n") + "**Documentos de referencia** (contexto general, no hacen " \
+                           "parte del repositorio UNAL)\n\n" + "\n\n".join(linea(k, "Ver documento") for k in refs)
               if sugerencias and citados:
                   final += "\n\n<!--sugerencias:" + json.dumps(sugerencias, ensure_ascii=False) + "-->"
               return {"final": final}
@@ -841,6 +919,30 @@ workflow:
         isInLoop: false
         sourceType: code
         targetType: if-else
+    - id: prep-source-buscar_contexto-target
+      source: prep
+      sourceHandle: source
+      target: buscar_contexto
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: code
+        targetType: knowledge-retrieval
+    - id: buscar_contexto-source-code_contexto-target
+      source: buscar_contexto
+      sourceHandle: source
+      target: code_contexto
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: knowledge-retrieval
+        targetType: code
     - id: si_filtros-ambos-buscar_ambos-target
       source: si_filtros
       sourceHandle: ambos

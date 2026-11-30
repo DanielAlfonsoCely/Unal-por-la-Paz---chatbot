@@ -8,7 +8,8 @@ Flujo:
   Inicio → Preparar filtros → ¿Qué filtros? ─tipo y sede→ Buscar (año + tipo + sede) ─┐
                                              ├solo tipo──→ Buscar (año + tipo) ────────┤
                                              ├solo sede──→ Buscar (año + sede) ────────┤
-                                             └ninguno────→ Buscar (solo año) ──────────┴→ Unir → Armar contexto
+                                             └ninguno────→ Buscar (solo año) ──────────┴→ Unir ─┐
+                └──(en paralelo)── Buscar contexto general (base "Contexto paz", máx. 2, umbral) ───┴→ Armar contexto
         → ¿Encontró documentos? ─no→ Respuesta sin resultados (fija, sin LLM)
                                 └sí→ Redactar respuesta (LLM) → Agregar fuentes → Respuesta
 
@@ -16,6 +17,9 @@ Después de importar, revisar en el lienzo:
   1) En los CUATRO nodos "Buscar…": elegir la base "Prototipo paz INCLUIR 2011-2021" (el id no viaja en el DSL)
      y abrir "Filtrado de metadatos" para confirmar que siguen las condiciones (anio ≥ / ≤, tipo y sede contiene).
      Antes, en el Nodo 10: python actualizar_sede.py (sede corregida en los documentos ya subidos).
+  1b) Nodo "Buscar contexto general" (30-nov): elegir a mano la base "Contexto paz" (no tiene filtros). Top K 2 y
+     umbral de puntaje = SCORE_UMBRAL (si es None, el umbral queda apagado: así se calibra).
+     Para conservar la clave y el link de la v2 se importa ENCIMA de la app v2: menú de la app → Importar DSL.
   2) Nodo "Redactar respuesta": modelo gemma4:31b-it-qat (plugin Ollama).
   3) Funciones: "Citas y atribuciones" apagado. Publicar y crear la clave de API de esta app.
 Uso: python generar_dsl_chatflow_v2.py   → escribe chatflow_paz_v2.yml
@@ -53,10 +57,34 @@ PROMPT = PROMPT[:_i] + REGLA_8 + PROMPT[_j:]
 _DOCS = "DOCUMENTOS:\n{{#code_contexto.contexto#}}"
 assert _DOCS in PROMPT
 PROMPT = PROMPT.replace(_DOCS, (
-    "FILTROS QUE ELIGIÓ EL USUARIO (los documentos de abajo ya vienen filtrados así; si está vacío, no hay filtros): "
+    "FILTROS QUE ELIGIÓ EL USUARIO (los DOCUMENTOS de la UNAL ya vienen filtrados así; el contexto general no se filtra; si está vacío, no hay filtros): "
     "{{#prep.resumen#}}\n"
     "Si hay filtros, tenlos en cuenta al responder (por ejemplo \"en los documentos de 2015 a 2018...\") y, si no "
     "encuentras la respuesta, aclara que la búsqueda estuvo limitada por esos filtros.\n\n" + _DOCS))
+
+# 30-nov: documentos de contexto general (Acuerdo Final, CEV, CNMH...) en un bloque aparte con letras [A], [B].
+# Sirven para conceptos y marco; la evidencia principal sigue siendo la producción UNAL [n].
+_r = [("Responde SOLO con la información de los DOCUMENTOS de abajo. Cada documento tiene un número entre corchetes, "
+       "su título, autor y año, y uno o varios fragmentos.",
+       "Responde SOLO con la información de los DOCUMENTOS (producción de la UNAL) y del CONTEXTO GENERAL de abajo. "
+       "Cada documento de la UNAL tiene un número entre corchetes ([1], [2]...), su título, autor y año, y uno o varios "
+       "fragmentos. Los documentos del CONTEXTO GENERAL llevan una letra ([A], [B]) y NO hacen parte del repositorio de la UNAL."),
+      ("Usa solo los números que aparecen abajo.", "Usa solo los números y letras que aparecen abajo."),
+      ("2. Si los documentos no responden la pregunta,", "2. Si ni los documentos ni el contexto general responden la pregunta,")]
+for _a, _b in _r:
+    assert _a in PROMPT, _a
+    PROMPT = PROMPT.replace(_a, _b)
+REGLA_9 = (
+    "9. El CONTEXTO GENERAL ([A], [B]) sirve para definir conceptos y dar el marco: qué dice el Acuerdo Final, "
+    "definiciones, hechos generales del conflicto. Cítalo con su letra, así: [A]. La evidencia principal debe venir de "
+    "los DOCUMENTOS de la UNAL [n]: úsalo para explicar, no para reemplazarlos. Si solo el contexto general responde, "
+    "dilo (\"Los documentos de la UNAL encontrados no tratan esto directamente; según el Acuerdo Final [A]...\"). Nunca "
+    "presentes un documento de contexto como parte del repositorio de la UNAL. Si dice \"(Ninguno para esta pregunta.)\", ignóralo.")
+PROMPT = PROMPT.replace("\n\nFILTROS QUE ELIGIÓ", "\n" + REGLA_9 + "\n\nFILTROS QUE ELIGIÓ", 1)
+assert REGLA_9 in PROMPT
+PROMPT = PROMPT.rstrip() + ("\n\nCONTEXTO GENERAL (no hace parte del repositorio de la UNAL; documentos de referencia como el "
+                            "Acuerdo Final o informes de la Comisión de la Verdad y del Centro Nacional de Memoria "
+                            "Histórica):\n{{#code_contexto.contexto_ref#}}\n")
 
 ANIOS = [str(a) for a in range(2011, 2022)]
 TIPOS = ["Tesis de maestría", "Tesis de doctorado", "Trabajo de grado de pregrado", "Libros y capítulos",
@@ -64,6 +92,8 @@ TIPOS = ["Tesis de maestría", "Tesis de doctorado", "Trabajo de grado de pregra
 SEDES = ["Bogotá", "Medellín", "Manizales", "Palmira", "Presencia Nacional (Amazonía, Caribe, Orinoquía)",
          "Nivel nacional (colecciones sin sede)"]   # deben coincidir con SEDES del Code 0
 TOP_K = 6
+TOP_K_CONTEXTO = 2
+SCORE_UMBRAL = None    # umbral de puntaje del nodo de contexto (0-1). None = apagado (para calibrar)
 # Id de la base "Prototipo paz INCLUIR 2011-2021" CIFRADO con la llave de la instancia de Dify del Nodo 10
 # (sacado de un DSL exportado; Dify no acepta el id plano al importar). Solo sirve para ESA instancia.
 DATASET_ID_CIFRADO = "VtLgqGpgNotDSjoCb+JzFkx/76yVgRvzWT/bTNqidWRWVJuZMsXr3pzW7aP7xuih"
@@ -118,6 +148,22 @@ def buscar(nodo_id, titulo, con_tipo, con_sede):
                         "keyword_setting": {"keyword_weight": 0.3}}}}
 
 
+def buscar_contexto():
+    """Búsqueda en la base "Contexto paz": sin filtros, máximo 2 fragmentos y solo los que pasan el umbral.
+    La base se elige a mano tras importar (su id cifrado no lo tenemos)."""
+    return {
+        "type": "knowledge-retrieval", "title": "Buscar contexto general",
+        "dataset_ids": [], "query_variable_selector": ["sys", "query"], "retrieval_mode": "multiple",
+        "metadata_filtering_mode": "disabled",
+        "multiple_retrieval_config": {
+            "top_k": TOP_K_CONTEXTO, "score_threshold": SCORE_UMBRAL, "reranking_enable": False,
+            "reranking_mode": "weighted_score", "reranking_model": {"provider": "", "model": ""},
+            "weights": {"weight_type": "customized",
+                        "vector_setting": {"vector_weight": 0.7, "embedding_provider_name": "langgenius/ollama/ollama",
+                                           "embedding_model_name": "bge-m3"},
+                        "keyword_setting": {"keyword_weight": 0.3}}}}
+
+
 def no_vacio(id_, sel):
     return {"id": id_, "varType": "string", "variable_selector": sel, "comparison_operator": "not empty", "value": ""}
 
@@ -153,6 +199,7 @@ nodos = [
     nodo("buscar_tipo", 900, 200, buscar("buscar_tipo", "Buscar (año + tipo)", True, False)),
     nodo("buscar_sede", 900, 400, buscar("buscar_sede", "Buscar (año + sede)", False, True)),
     nodo("buscar_todo", 900, 600, buscar("buscar_todo", "Buscar (solo año)", False, False)),
+    nodo("buscar_contexto", 900, 800, buscar_contexto()),
     nodo("unir", 1200, 300, {"type": "variable-aggregator", "title": "Unir resultados",
                              "output_type": "array[object]",
                              "variables": [["buscar_ambos", "result"], ["buscar_tipo", "result"],
@@ -160,8 +207,11 @@ nodos = [
     nodo("code_contexto", 1500, 300, {
         "type": "code", "title": "Armar contexto con fuentes", "code_language": "python3", "code": CODE1,
         "variables": [{"variable": "result", "value_selector": ["unir", "output"], "value_type": "array[object]"},
-                      {"variable": "filtros", "value_selector": ["prep", "resumen"], "value_type": "string"}],
-        "outputs": {"contexto": s(0), "fuentes": s(0), "n_fuentes": num, "aviso_vacio": s(0)}}),
+                      {"variable": "filtros", "value_selector": ["prep", "resumen"], "value_type": "string"},
+                      {"variable": "contexto_general", "value_selector": ["buscar_contexto", "result"],
+                       "value_type": "array[object]"}],
+        "outputs": {"contexto": s(0), "contexto_ref": s(0), "fuentes": s(0), "n_fuentes": num,
+                    "aviso_vacio": s(0)}}),
     nodo("si_vacio", 1800, 300, si("si_vacio", "¿Sin documentos?", ["code_contexto", "n_fuentes"], "number", "=", "0")),
     nodo("respuesta_vacia", 2100, 500, {"type": "answer", "title": "Respuesta sin resultados",
                                         "answer": "{{#code_contexto.aviso_vacio#}}", "variables": []}),
@@ -182,6 +232,8 @@ nodos = [
 aristas = [
     arista("inicio", "start", "prep", "code"),
     arista("prep", "code", "si_filtros", "if-else"),
+    arista("prep", "code", "buscar_contexto", "knowledge-retrieval"),
+    arista("buscar_contexto", "knowledge-retrieval", "code_contexto", "code"),
     arista("si_filtros", "if-else", "buscar_ambos", "knowledge-retrieval", "ambos"),
     arista("si_filtros", "if-else", "buscar_tipo", "knowledge-retrieval", "tipo"),
     arista("si_filtros", "if-else", "buscar_sede", "knowledge-retrieval", "sede"),
