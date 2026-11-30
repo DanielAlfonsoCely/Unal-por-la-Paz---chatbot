@@ -839,10 +839,14 @@ workflow:
                       if k in por_n and k not in citados:
                           citados.append(k)
 
+              def autores(a):
+                  partes = [x.strip() for x in (a or "").split("/") if x.strip()]
+                  return " / ".join(partes[:3]) + (" y otros" if len(partes) > 3 else "")   # 30-nov: 40 autores no caben
+
               def linea(k, texto_link):
                   f = por_n[k]
                   ref = f"**[{k}]** {f['titulo']}"
-                  extra = ", ".join(x for x in [f.get("autor", ""), f.get("anio", "")] if x)
+                  extra = ", ".join(x for x in [autores(f.get("autor", "")), f.get("anio", "")] if x)
                   if extra:
                       ref += f" ({extra})"
                   if f.get("link"):
