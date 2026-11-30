@@ -516,8 +516,8 @@ workflow:
         retrieval_mode: multiple
         metadata_filtering_mode: disabled
         multiple_retrieval_config:
-          top_k: 2
-          score_threshold: null
+          top_k: 4
+          score_threshold: 0.55
           reranking_enable: false
           reranking_mode: weighted_score
           reranking_model:

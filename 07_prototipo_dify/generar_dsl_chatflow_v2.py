@@ -9,7 +9,7 @@ Flujo:
                                              ├solo tipo──→ Buscar (año + tipo) ────────┤
                                              ├solo sede──→ Buscar (año + sede) ────────┤
                                              └ninguno────→ Buscar (solo año) ──────────┴→ Unir ─┐
-                └──(en paralelo)── Buscar contexto general (base "Contexto paz", máx. 2, umbral) ───┴→ Armar contexto
+                └──(en paralelo)── Buscar contexto general (base "Contexto paz", máx. 4, umbral) ───┴→ Armar contexto
         → ¿Encontró documentos? ─no→ Respuesta sin resultados (fija, sin LLM)
                                 └sí→ Redactar respuesta (LLM) → Agregar fuentes → Respuesta
 
@@ -17,7 +17,7 @@ Después de importar, revisar en el lienzo:
   1) En los CUATRO nodos "Buscar…": elegir la base "Prototipo paz INCLUIR 2011-2021" (el id no viaja en el DSL)
      y abrir "Filtrado de metadatos" para confirmar que siguen las condiciones (anio ≥ / ≤, tipo y sede contiene).
      Antes, en el Nodo 10: python actualizar_sede.py (sede corregida en los documentos ya subidos).
-  1b) Nodo "Buscar contexto general" (30-nov): elegir a mano la base "Contexto paz" (no tiene filtros). Top K 2 y
+  1b) Nodo "Buscar contexto general" (30-nov): elegir a mano la base "Contexto paz" (no tiene filtros). Top K 4 y
      umbral de puntaje = SCORE_UMBRAL (si es None, el umbral queda apagado: así se calibra).
      Para conservar la clave y el link de la v2 se importa ENCIMA de la app v2: menú de la app → Importar DSL.
   2) Nodo "Redactar respuesta": modelo gemma4:31b-it-qat (plugin Ollama).
@@ -92,8 +92,8 @@ TIPOS = ["Tesis de maestría", "Tesis de doctorado", "Trabajo de grado de pregra
 SEDES = ["Bogotá", "Medellín", "Manizales", "Palmira", "Presencia Nacional (Amazonía, Caribe, Orinoquía)",
          "Nivel nacional (colecciones sin sede)"]   # deben coincidir con SEDES del Code 0
 TOP_K = 6
-TOP_K_CONTEXTO = 2
-SCORE_UMBRAL = None    # umbral de puntaje del nodo de contexto (0-1). None = apagado (para calibrar)
+TOP_K_CONTEXTO = 4    # 30-nov: 4 para la demo (con umbral, en preguntas UNAL siguen llegando 0)
+SCORE_UMBRAL = 0.55    # umbral del nodo de contexto (0-1; None = apagado). Calibrado 29-nov: SI min 0.576, NO max 0.547
 # Id de la base "Prototipo paz INCLUIR 2011-2021" CIFRADO con la llave de la instancia de Dify del Nodo 10
 # (sacado de un DSL exportado; Dify no acepta el id plano al importar). Solo sirve para ESA instancia.
 DATASET_ID_CIFRADO = "VtLgqGpgNotDSjoCb+JzFkx/76yVgRvzWT/bTNqidWRWVJuZMsXr3pzW7aP7xuih"

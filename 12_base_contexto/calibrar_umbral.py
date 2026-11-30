@@ -5,7 +5,8 @@ anota el puntaje (score) de los fragmentos de contexto que llegaron, y si el mod
 Preguntas "SI": deberían traer contexto (conceptos y marco). Preguntas "NO": casos propios de la producción UNAL.
 Un buen umbral deja pasar las SI y frena las NO. Plan B si no separan: siempre 1 fragmento (Top K 1, sin umbral).
 
-Uso: python calibrar_umbral.py [--api http://100.103.228.104/v1] [--solo-busqueda]
+Uso: python calibrar_umbral.py [--api http://localhost/v1] [--demo]
+  --demo: preguntas candidatas a pregunta de apertura que usan el contexto (30-nov); imprime la respuesta completa
 Salida: resultados_calibracion.csv en esta carpeta.
 """
 import argparse
@@ -31,6 +32,17 @@ PREGUNTAS = [
     ("NO", "¿Cómo funcionan las Zonas de Reserva Campesina en Cabrera?"),
     ("NO", "¿Qué tesis de la UNAL analizan la economía cafetera en Caldas?"),
     ("NO", "¿Cómo participan los jóvenes en las juntas de acción comunal en Medellín?"),
+]
+
+
+# candidatas a preguntas de apertura que combinan contexto general + producción UNAL
+DEMO = [
+    ("SI", "¿Cuáles son los principios de la Reforma Rural Integral y qué tensiones señalan las investigaciones sobre su aplicación?"),
+    ("SI", "¿Qué son los PDET y cómo ha avanzado su implementación en los territorios?"),
+    ("SI", "¿Qué dice el Acuerdo Final sobre la participación política de las mujeres y cómo lo han estudiado las investigaciones de la UNAL?"),
+    ("SI", "¿Qué causas históricas del conflicto armado identifica la Comisión de la Verdad?"),
+    ("SI", "¿Qué es la paz ambiental y qué relación tiene con el Acuerdo de Paz?"),
+    ("SI", "¿Cómo se negoció en La Habana el punto sobre las víctimas del conflicto?"),
 ]
 
 
@@ -72,17 +84,22 @@ def preguntar(api, clave, q):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--api", default="http://100.103.228.104/v1")
+    ap.add_argument("--api", default="http://localhost/v1")
+    ap.add_argument("--demo", action="store_true")
     args = ap.parse_args()
     clave = clave_app()
     filas = []
-    for esperado, q in PREGUNTAS:
+    for esperado, q in (DEMO if args.demo else PREGUNTAS):
         sc, ti, cita, n_unal, seg, resp = preguntar(args.api, clave, q)
         print(f"{esperado:3s} {str(sc):16s} citó contexto={cita!s:5s} fuentes UNAL={n_unal} {seg:5.1f}s | {q}")
         for s_, t_ in zip(sc, ti):
             print(f"       {s_:.3f}  {t_[:70]}")
+        if args.demo:
+            print(resp.split("<!--sugerencias")[0] + "\n" + "-" * 100)
         filas.append({"esperado": esperado, "pregunta": q, "scores": sc, "titulos": " | ".join(ti),
                       "cito_contexto": cita, "fuentes_unal": n_unal, "segundos": seg, "respuesta": resp})
+    if args.demo:
+        return
     with open(os.path.join(AQUI, "resultados_calibracion.csv"), "w", newline="", encoding="utf-8-sig") as f:
         w = csv.DictWriter(f, fieldnames=list(filas[0]))
         w.writeheader()
