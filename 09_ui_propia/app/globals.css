@@ -250,6 +250,8 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 .sources-title-ref { margin-top: 18px; }
 .sources-note { margin: -6px 0 12px; font-size: 0.8rem; color: var(--gris-oscuro); }
 .md .cite.cite-ref { color: var(--gris-oscuro); background: var(--blanco); border-color: var(--gris-claro); }
+.md .cite.cite-ref { cursor: pointer; }
+.md .cite.cite-ref:hover, .md .cite.cite-ref:focus-visible { background: var(--gris-oscuro); color: var(--blanco); border-color: var(--gris-oscuro); }
 .source-body { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .source-name { margin: 0; font-weight: 600; font-size: 0.92rem; line-height: 1.4; }
 .source-meta { margin: 0; font-size: 0.84rem; color: var(--gris-oscuro); }
