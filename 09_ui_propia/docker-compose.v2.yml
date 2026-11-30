@@ -1,0 +1,18 @@
+# Segunda copia de la UI apuntando al Chatflow v2 (filtros), al lado de la v1 (docker-compose.yml, puerto 3000).
+# No toca el contenedor ni la imagen de la v1.
+# Uso en el Nodo 10:  docker compose -f docker-compose.v2.yml -p unal-paz-ui-v2 up -d --build
+# La clave de la app v2 va en .env.v2.local (DIFY_APP_KEY=app-..., DEMO_MODE=false); está en .gitignore (.env*.local).
+services:
+  ui-v2:
+    build: .
+    image: unal-paz-ui:v2
+    container_name: unal-paz-ui-v2
+    restart: unless-stopped
+    ports:
+      - "3001:3000"
+    env_file:
+      - .env.v2.local
+    environment:
+      DIFY_API_URL: http://host.docker.internal/v1
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

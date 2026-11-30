@@ -200,12 +200,37 @@ def estado_indexado(base_id, batch):
 
 
 # --------------------------------------------------------------------- datos
+SEDES_ANDINAS = ["Bogotá", "Medellín", "Manizales", "Palmira", "La Paz"]
+SEDES_PRESENCIA = {"Amazonía": "Amazonía", "Amazonas": "Amazonía", "Caribe": "Caribe",
+                   "Orinoquía": "Orinoquía", "Tumaco": "Tumaco"}
+
+
+def sede_normalizada(r):
+    """Sede real del documento (29-nov). En el reporte de DSpace la columna Sede trae a veces una colección
+    ("Proyectos Temáticos", "Tesis y Disertaciones", "General"...) y la sede queda en Facultad, Institución o
+    Programa. Devuelve "Bogotá", "Medellín", "Manizales", "Palmira", "La Paz", "Presencia Nacional - Amazonía"
+    (Caribe, Orinoquía, Tumaco) o "Nivel nacional" (colecciones sin sede: Biblioteca Digital Feminista,
+    Editorial, Libros y Capítulos...)."""
+    cols = [str(r.get(c, "") or "") for c in ("Sede", "Facultad", "Institución", "Colección")]
+    prog = str(r.get("Programa", "") or "")
+    for s in SEDES_ANDINAS:
+        if any(f"Sede {s}" in v or f"Sede de {s}" in v for v in cols) or prog.startswith(s):
+            return s
+    for s, nombre in SEDES_PRESENCIA.items():
+        if any(f"Sede {s}" in v for v in cols) or prog.startswith(s):
+            return f"Presencia Nacional - {nombre}"
+    if "Manizales" in cols[3]:
+        return "Manizales"
+    return "Nivel nacional"
+
+
 def cargar_metadatos():
     db = pd.read_excel(DB, dtype=str).fillna("")
     meta = {}
     for _, r in db.iterrows():
         m = re.match(r"\s*(\d{4})", r.get("Año", ""))
         v = {k: r.get(col, "").strip() for k, col in COL_DB.items()}
+        v["sede"] = sede_normalizada(r)
         v["anio"] = int(m.group(1)) if m else None
         v["id_repositorio"] = r["ID"].strip()
         # Dify no acepta valores vacios: solo se mandan los campos que tienen dato

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Header from './Header'
 import Sidebar from './Sidebar'
-import Filters from './Filters'
+import { FilterChips, FilterPanel, filtrosParaEnviar, UNICO } from './Filters'
 import Composer from './Composer'
 import MessageView from './Message'
 import { IconAlert } from './icons'
@@ -27,8 +27,11 @@ export default function ChatApp() {
   const [loadingConv, setLoadingConv] = useState(false)
   const [streaming, setStreaming] = useState(false)
   const [input, setInput] = useState('')
+  // filters: los que se eligen en la bienvenida (para la PRÓXIMA conversación).
+  // convFilters: con los que empezó la conversación abierta (Dify los fija al empezar; solo se muestran).
   const [filters, setFilters] = useState<Record<string, string>>({})
-  const [filtersNotice, setFiltersNotice] = useState(false)
+  const [defaultFilters, setDefaultFilters] = useState<Record<string, string>>({})
+  const [convFilters, setConvFilters] = useState<Record<string, string>>({})
   const [modo, setModo] = useState<string>(MODOS[0].valor)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [confirmId, setConfirmId] = useState<string | undefined>()
@@ -54,6 +57,7 @@ export default function ChatApp() {
       p.user_input_form.forEach((f) => {
         if (f.default) init[f.variable] = String(f.default)
       })
+      setDefaultFilters(init)
       setFilters((prev) => ({ ...init, ...prev }))
     } catch (e) {
       setParamsError((e as Error).message)
@@ -112,7 +116,7 @@ export default function ChatApp() {
       if (!query || streaming || !user) return
       setBanner('')
       setInput('')
-      setFiltersNotice(false)
+      // el aviso de filtros NO se borra al enviar: Dify mantiene los filtros con que empezó la conversación
       setSidebarOpen(false)
       stickRef.current = true
 
@@ -127,9 +131,11 @@ export default function ChatApp() {
       abortRef.current = ac
       taskRef.current = undefined
 
-      const inputs: Record<string, unknown> = { ...filters }
+      const enviados = filtrosParaEnviar(filters)       // resuelve "Solo ese año" y quita lo vacío
+      const inputs: Record<string, unknown> = { ...enviados }
       if (MOSTRAR_SELECTOR_MODO) inputs[VARIABLE_MODO] = modo
       const wasNew = !convRef.current
+      if (wasNew) setConvFilters(enviados)
 
       let error: string | undefined
       try {
@@ -175,12 +181,17 @@ export default function ChatApp() {
   }, [user])
 
   // ── historial ──────────────────────────────────────────────
-  const newConversation = () => {
+  // keep = true: "Cambiar filtros" (arranca con los filtros de la conversación actual para ajustarlos);
+  // keep = false: "Nueva conversación" (filtros en blanco).
+  const newConversation = (keep = false) => {
     if (streaming) return
+    const previos = { ...convFilters }
+    if (previos.anio_desde && previos.anio_hasta === previos.anio_desde) previos.anio_hasta = UNICO   // vuelve a "Solo 2016"
+    setFilters(keep ? { ...defaultFilters, ...previos } : { ...defaultFilters })
+    setConvFilters({})
     setCurrentId(undefined)
     setMessages([])
     setInput('')
-    setFiltersNotice(false)
     setSidebarOpen(false)
     setBanner('')
   }
@@ -203,7 +214,7 @@ export default function ChatApp() {
       stickRef.current = true
       setCurrentId(id)
       setMessages(ms)
-      setFiltersNotice(false)
+      setConvFilters(conversations.find((c) => c.id === id)?.inputs ?? {})
     } catch (e) {
       setBanner((e as Error).message || 'No se pudo abrir la conversación.')
       if ((e as ApiError).status === 404) loadConversations(user)
@@ -231,8 +242,16 @@ export default function ChatApp() {
   const last = messages[messages.length - 1]
   const followUps = useMemo(() => {
     if (!last || last.role !== 'assistant' || last.streaming || last.error || !settled.has(last.id)) return []
-    return parseAnswer(last.content).suggestions
-  }, [last, settled])
+    // Si la última respuesta no trae sugerencias (no encontró información), se dejan las de la
+    // respuesta anterior que sí las tenía; si ninguna las tiene, las iniciales.
+    for (let i = messages.length - 1; i >= 0; i--) {
+      const m = messages[i]
+      if (m.role !== 'assistant' || m.error) continue
+      const s = parseAnswer(m.content).suggestions
+      if (s.length) return s
+    }
+    return params?.suggested_questions ?? []
+  }, [last, settled, messages, params])
   const chips = messages.length === 0 ? params?.suggested_questions ?? [] : followUps
   const chipsLabel = messages.length === 0 ? 'Preguntas sugeridas' : 'Para seguir explorando'
   const welcome = params?.opening_statement || BIENVENIDA_POR_DEFECTO
@@ -249,14 +268,14 @@ export default function ChatApp() {
           loading={convLoading}
           error={convError}
           busy={streaming}
-          onNew={newConversation}
+          onNew={() => newConversation(false)}
           onOpen={openConversation}
           onDelete={deleteConversation}
           confirmId={confirmId}
           setConfirmId={setConfirmId}
         />
         <main className="main">
-          {(fields.length > 0 || MOSTRAR_SELECTOR_MODO) && (
+          {((fields.length > 0 && (messages.length > 0 || !!currentId)) || MOSTRAR_SELECTOR_MODO) && (
             <div className="toolbar">
               {MOSTRAR_SELECTOR_MODO && (
                 <div className="modes" role="radiogroup" aria-label="Modo">
@@ -274,15 +293,14 @@ export default function ChatApp() {
                   ))}
                 </div>
               )}
-              <Filters
-                fields={fields}
-                values={filters}
-                showNotice={filtersNotice}
-                onChange={(k, v) => {
-                  setFilters((f) => ({ ...f, [k]: v }))
-                  if (messages.length > 0) setFiltersNotice(true)
-                }}
-              />
+              {(messages.length > 0 || !!currentId) && (
+                <FilterChips
+                  fields={fields}
+                  values={convFilters}
+                  onChange={() => newConversation(true)}
+                  disabled={streaming}
+                />
+              )}
             </div>
           )}
 
@@ -310,6 +328,12 @@ export default function ChatApp() {
                   <p className="welcome-kicker">Asistente de investigación</p>
                   <p className="welcome-text">{params ? welcome : ' '}</p>
                   <p className="welcome-hint">Escribe una pregunta o elige una de las sugeridas abajo.</p>
+                  <FilterPanel
+                    fields={fields}
+                    values={filters}
+                    onChange={(k, v) => setFilters((f) => ({ ...f, [k]: v }))}
+                    onClear={() => setFilters({ ...defaultFilters })}
+                  />
                 </div>
               )}
               {loadingConv && <p className="loading-conv">Cargando conversación…</p>}

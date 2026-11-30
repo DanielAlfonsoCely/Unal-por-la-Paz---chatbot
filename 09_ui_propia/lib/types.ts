@@ -16,7 +16,7 @@ export type AppParams = {
   configured: boolean
 }
 
-export type Conversation = { id: string; name: string; created_at: number }
+export type Conversation = { id: string; name: string; created_at: number; inputs?: Record<string, string> }
 
 export type ChatMessage = {
   id: string

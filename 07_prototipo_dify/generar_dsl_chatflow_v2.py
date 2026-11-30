@@ -1,0 +1,243 @@
+"""
+Genera chatflow_paz_v2.yml (DSL de Dify 1.16.x, versión 0.7.0): Chatflow v2 con filtros de año y tipo.
+Se importa como app NUEVA (la v1 queda de respaldo): Studio → Crear app → Importar DSL → subir el .yml.
+El código de los nodos Code sale de nodos_codigo_chatflow_v2.py; el prompt y el modelo, de generar_dsl_chatflow.py
+(v1), para que los dos chatflows respondan igual.
+
+Flujo:
+  Inicio → Preparar filtros → ¿Qué filtros? ─tipo y sede→ Buscar (año + tipo + sede) ─┐
+                                             ├solo tipo──→ Buscar (año + tipo) ────────┤
+                                             ├solo sede──→ Buscar (año + sede) ────────┤
+                                             └ninguno────→ Buscar (solo año) ──────────┴→ Unir → Armar contexto
+        → ¿Encontró documentos? ─no→ Respuesta sin resultados (fija, sin LLM)
+                                └sí→ Redactar respuesta (LLM) → Agregar fuentes → Respuesta
+
+Después de importar, revisar en el lienzo:
+  1) En los CUATRO nodos "Buscar…": elegir la base "Prototipo paz INCLUIR 2011-2021" (el id no viaja en el DSL)
+     y abrir "Filtrado de metadatos" para confirmar que siguen las condiciones (anio ≥ / ≤, tipo y sede contiene).
+     Antes, en el Nodo 10: python actualizar_sede.py (sede corregida en los documentos ya subidos).
+  2) Nodo "Redactar respuesta": modelo gemma4:31b-it-qat (plugin Ollama).
+  3) Funciones: "Citas y atribuciones" apagado. Publicar y crear la clave de API de esta app.
+Uso: python generar_dsl_chatflow_v2.py   → escribe chatflow_paz_v2.yml
+"""
+import ast
+import uuid
+from pathlib import Path
+import yaml
+
+AQUI = Path(__file__).parent
+
+# --- código de los nodos (orden: Code 0, Code 1, Code 2)
+partes = (AQUI / "nodos_codigo_chatflow_v2.py").read_text(encoding="utf-8").split("def main(")
+CODE0, CODE1, CODE2 = ["def main(" + p.split("# =====")[0].rstrip() + "\n" for p in partes[1:4]]
+
+# --- prompt y modelo de la v1 (sin ejecutar ese script, que escribe el .yml de la v1)
+v1 = ast.parse((AQUI / "generar_dsl_chatflow.py").read_text(encoding="utf-8"))
+const = {t.id: ast.literal_eval(n.value) for n in v1.body if isinstance(n, ast.Assign)
+         for t in n.targets if isinstance(t, ast.Name) and t.id in ("PROMPT", "MODELO")}
+PROMPT, MODELO = const["PROMPT"], const["MODELO"]
+# Regla 8 (sugerencias) de la v2, 29-nov: preguntas para profundizar pero ANCLADAS a su documento (autor, caso,
+# lugar), para que al hacer clic la búsqueda nueva vuelva a encontrar ese documento y el chat sí pueda responder.
+REGLA_8 = (
+    '8. Al final, en una línea aparte, escribe exactamente "SUGERENCIAS:" seguido de 3 preguntas separadas por " | ". '
+    'Deben invitar a profundizar (por qué, qué implicó, qué tensiones, diferencias o consecuencias aparecen...) y salir '
+    'de lo que dicen los DOCUMENTOS de abajo. Cada pregunta debe nombrar el autor, el caso, el lugar o el tema concreto '
+    'del documento del que sale (por ejemplo "¿Por qué Barreto Romero ve las Zonas de Reserva Campesina como una '
+    'herramienta de ordenamiento territorial en Cabrera?"), para que al preguntarla se encuentre ese mismo documento. '
+    'No uses números de documento ([1], [2]...). Si no encontraste información, sugiere 3 formas más concretas de '
+    'preguntar sobre el tema del proyecto.')
+_i = PROMPT.index("8. Al final")
+_j = PROMPT.index("tema del proyecto.", _i) + len("tema del proyecto.")
+PROMPT = PROMPT[:_i] + REGLA_8 + PROMPT[_j:]
+# v2: el modelo sabe qué filtros eligió el usuario (los documentos ya vienen filtrados así)
+_DOCS = "DOCUMENTOS:\n{{#code_contexto.contexto#}}"
+assert _DOCS in PROMPT
+PROMPT = PROMPT.replace(_DOCS, (
+    "FILTROS QUE ELIGIÓ EL USUARIO (los documentos de abajo ya vienen filtrados así; si está vacío, no hay filtros): "
+    "{{#prep.resumen#}}\n"
+    "Si hay filtros, tenlos en cuenta al responder (por ejemplo \"en los documentos de 2015 a 2018...\") y, si no "
+    "encuentras la respuesta, aclara que la búsqueda estuvo limitada por esos filtros.\n\n" + _DOCS))
+
+ANIOS = [str(a) for a in range(2011, 2022)]
+TIPOS = ["Tesis de maestría", "Tesis de doctorado", "Trabajo de grado de pregrado", "Libros y capítulos",
+         "Artículos de revista"]   # deben coincidir con CLAVES del Code 0
+SEDES = ["Bogotá", "Medellín", "Manizales", "Palmira", "Presencia Nacional (Amazonía, Caribe, Orinoquía)",
+         "Nivel nacional (colecciones sin sede)"]   # deben coincidir con SEDES del Code 0
+TOP_K = 6
+# Id de la base "Prototipo paz INCLUIR 2011-2021" CIFRADO con la llave de la instancia de Dify del Nodo 10
+# (sacado de un DSL exportado; Dify no acepta el id plano al importar). Solo sirve para ESA instancia.
+DATASET_ID_CIFRADO = "VtLgqGpgNotDSjoCb+JzFkx/76yVgRvzWT/bTNqidWRWVJuZMsXr3pzW7aP7xuih"
+# Id interno de cada campo de metadata en esa base (GET /datasets/{id}/metadata). Sin metadata_id, Dify borra la
+# condición al abrir el nodo.
+METADATA_IDS = {"anio": "ee36f540-f2d6-449e-9849-33cf21653a84",
+                "tipo": "94ccd57c-6242-4575-ba1b-4e909ea748e2",
+                "sede": "8c7a96dd-7e01-47dc-971f-c1b9439a42ac"}
+
+
+def nodo(id_, x, y, data):
+    return {"id": id_, "type": "custom", "position": {"x": x, "y": y}, "positionAbsolute": {"x": x, "y": y},
+            "sourcePosition": "right", "targetPosition": "left", "width": 244, "height": 90,
+            "data": {"desc": "", "selected": False, **data}}
+
+
+def arista(a, ta, b, tb, handle="source"):
+    return {"id": f"{a}-{handle}-{b}-target", "source": a, "sourceHandle": handle, "target": b,
+            "targetHandle": "target", "type": "custom", "zIndex": 0,
+            "data": {"isInIteration": False, "isInLoop": False, "sourceType": ta, "targetType": tb}}
+
+
+def select(var, label, opciones):
+    return {"variable": var, "label": label, "type": "select", "required": False, "options": opciones,
+            "max_length": 80}   # sin "default": con "" la vista previa de Dify falla ("must be one of")
+
+
+def condicion(nodo_id, campo, op, var):
+    """Formato tal cual lo exporta Dify 1.16 (id único, metadata_id, name, operador, valor con variable)."""
+    assert METADATA_IDS[campo], f"falta el metadata_id de {campo}"
+    return {"comparison_operator": op, "id": str(uuid.uuid5(uuid.NAMESPACE_URL, f"paz-v2/{nodo_id}/{campo}/{op}")),
+            "metadata_id": METADATA_IDS[campo], "name": campo, "value": f"{{{{#prep.{var}#}}}}"}
+
+
+def buscar(nodo_id, titulo, con_tipo, con_sede):
+    cond = [condicion(nodo_id, "anio", "≥", "desde"), condicion(nodo_id, "anio", "≤", "hasta")]
+    if con_tipo:
+        cond.append(condicion(nodo_id, "tipo", "contains", "tipo_clave"))
+    if con_sede:
+        cond.append(condicion(nodo_id, "sede", "contains", "sede_clave"))
+    return {
+        "type": "knowledge-retrieval", "title": titulo,
+        "dataset_ids": [DATASET_ID_CIFRADO], "query_variable_selector": ["sys", "query"], "retrieval_mode": "multiple",
+        "metadata_filtering_mode": "manual",
+        "metadata_filtering_conditions": {"logical_operator": "and", "conditions": cond},
+        "multiple_retrieval_config": {
+            "top_k": TOP_K, "score_threshold": None, "reranking_enable": False, "reranking_mode": "weighted_score",
+            "reranking_model": {"provider": "", "model": ""},
+            "weights": {"weight_type": "customized",
+                        "vector_setting": {"vector_weight": 0.7, "embedding_provider_name": "langgenius/ollama/ollama",
+                                           "embedding_model_name": "bge-m3"},
+                        "keyword_setting": {"keyword_weight": 0.3}}}}
+
+
+def no_vacio(id_, sel):
+    return {"id": id_, "varType": "string", "variable_selector": sel, "comparison_operator": "not empty", "value": ""}
+
+
+def si(id_, titulo, selector, var_type, op, valor=""):
+    return {"type": "if-else", "title": titulo,
+            "cases": [{"id": "true", "case_id": "true", "logical_operator": "and",
+                       "conditions": [{"id": f"{id_}-c1", "varType": var_type, "variable_selector": selector,
+                                       "comparison_operator": op, "value": valor}]}]}
+
+
+s = lambda t: {"type": "string", "children": None}
+num = {"type": "number", "children": None}
+
+nodos = [
+    nodo("inicio", 0, 300, {"type": "start", "title": "Inicio", "variables": [
+        select("anio_desde", "Desde el año (incluido)", ANIOS), select("anio_hasta", "Hasta el año (incluido)", ANIOS),
+        select("tipo", "Tipo de documento", TIPOS), select("sede", "Sede", SEDES)]}),
+    nodo("prep", 300, 300, {
+        "type": "code", "title": "Preparar filtros", "code_language": "python3", "code": CODE0,
+        "variables": [{"variable": "anio_desde", "value_selector": ["inicio", "anio_desde"], "value_type": "string"},
+                      {"variable": "anio_hasta", "value_selector": ["inicio", "anio_hasta"], "value_type": "string"},
+                      {"variable": "tipo", "value_selector": ["inicio", "tipo"], "value_type": "string"},
+                      {"variable": "sede", "value_selector": ["inicio", "sede"], "value_type": "string"}],
+        "outputs": {"desde": num, "hasta": num, "tipo_clave": s(0), "sede_clave": s(0), "resumen": s(0)}}),
+    nodo("si_filtros", 600, 300, {"type": "if-else", "title": "¿Qué filtros eligió?", "cases": [
+        {"id": "ambos", "case_id": "ambos", "logical_operator": "and",
+         "conditions": [no_vacio("f1", ["prep", "tipo_clave"]), no_vacio("f2", ["prep", "sede_clave"])]},
+        {"id": "tipo", "case_id": "tipo", "logical_operator": "and", "conditions": [no_vacio("f3", ["prep", "tipo_clave"])]},
+        {"id": "sede", "case_id": "sede", "logical_operator": "and", "conditions": [no_vacio("f4", ["prep", "sede_clave"])]},
+    ]}),
+    nodo("buscar_ambos", 900, 0, buscar("buscar_ambos", "Buscar (año + tipo + sede)", True, True)),
+    nodo("buscar_tipo", 900, 200, buscar("buscar_tipo", "Buscar (año + tipo)", True, False)),
+    nodo("buscar_sede", 900, 400, buscar("buscar_sede", "Buscar (año + sede)", False, True)),
+    nodo("buscar_todo", 900, 600, buscar("buscar_todo", "Buscar (solo año)", False, False)),
+    nodo("unir", 1200, 300, {"type": "variable-aggregator", "title": "Unir resultados",
+                             "output_type": "array[object]",
+                             "variables": [["buscar_ambos", "result"], ["buscar_tipo", "result"],
+                                           ["buscar_sede", "result"], ["buscar_todo", "result"]]}),
+    nodo("code_contexto", 1500, 300, {
+        "type": "code", "title": "Armar contexto con fuentes", "code_language": "python3", "code": CODE1,
+        "variables": [{"variable": "result", "value_selector": ["unir", "output"], "value_type": "array[object]"},
+                      {"variable": "filtros", "value_selector": ["prep", "resumen"], "value_type": "string"}],
+        "outputs": {"contexto": s(0), "fuentes": s(0), "n_fuentes": num, "aviso_vacio": s(0)}}),
+    nodo("si_vacio", 1800, 300, si("si_vacio", "¿Sin documentos?", ["code_contexto", "n_fuentes"], "number", "=", "0")),
+    nodo("respuesta_vacia", 2100, 500, {"type": "answer", "title": "Respuesta sin resultados",
+                                        "answer": "{{#code_contexto.aviso_vacio#}}", "variables": []}),
+    nodo("llm", 2100, 200, {
+        "type": "llm", "title": "Redactar respuesta", "model": MODELO, "variables": [],
+        "context": {"enabled": False, "variable_selector": []}, "vision": {"enabled": False},
+        "prompt_template": [{"id": "sistema-paz-v3", "role": "system", "text": PROMPT}],
+        "memory": {"query_prompt_template": "{{#sys.query#}}", "role_prefix": {"user": "", "assistant": ""},
+                   "window": {"enabled": True, "size": 6}}}),
+    nodo("code_fuentes", 2400, 200, {
+        "type": "code", "title": "Agregar fuentes citadas", "code_language": "python3", "code": CODE2,
+        "variables": [{"variable": "respuesta", "value_selector": ["llm", "text"], "value_type": "string"},
+                      {"variable": "fuentes", "value_selector": ["code_contexto", "fuentes"], "value_type": "string"}],
+        "outputs": {"final": s(0)}}),
+    nodo("respuesta", 2700, 200, {"type": "answer", "title": "Respuesta", "answer": "{{#code_fuentes.final#}}",
+                                  "variables": []}),
+]
+aristas = [
+    arista("inicio", "start", "prep", "code"),
+    arista("prep", "code", "si_filtros", "if-else"),
+    arista("si_filtros", "if-else", "buscar_ambos", "knowledge-retrieval", "ambos"),
+    arista("si_filtros", "if-else", "buscar_tipo", "knowledge-retrieval", "tipo"),
+    arista("si_filtros", "if-else", "buscar_sede", "knowledge-retrieval", "sede"),
+    arista("si_filtros", "if-else", "buscar_todo", "knowledge-retrieval", "false"),
+] + [arista(b, "knowledge-retrieval", "unir", "variable-aggregator")
+     for b in ("buscar_ambos", "buscar_tipo", "buscar_sede", "buscar_todo")] + [
+    arista("unir", "variable-aggregator", "code_contexto", "code"),
+    arista("code_contexto", "code", "si_vacio", "if-else"),
+    arista("si_vacio", "if-else", "respuesta_vacia", "answer", "true"),
+    arista("si_vacio", "if-else", "llm", "llm", "false"),
+    arista("llm", "llm", "code_fuentes", "code"),
+    arista("code_fuentes", "code", "respuesta", "answer"),
+]
+
+dsl = {
+    "app": {"name": "Chatbot Paz UNAL - Chatflow v2 (filtros)", "mode": "advanced-chat", "icon": "🕊️",
+            "icon_type": "emoji", "icon_background": "#E4FBCC",
+            "description": "Consulta documentos del repositorio UNAL con fuentes citadas y filtros de año, tipo y sede",
+            "use_icon_as_answer_icon": False},
+    "dependencies": [{"current_identifier": None, "type": "package", "value": {
+        "plugin_unique_identifier": "langgenius/ollama:1.0.3@1086758302d98263d5b7881de8ba95fc219351fdf97831d18a7807378674d203",
+        "version": None}}],
+    "kind": "app", "version": "0.7.0",
+    "workflow": {
+        "conversation_variables": [], "environment_variables": [],
+        "features": {
+            "file_upload": {"enabled": False},
+            "opening_statement": ("Hola. Soy el asistente de investigación de UNAL por la Paz. Respondo con base en "
+                                  "tesis, artículos y libros del repositorio de la Universidad Nacional (2011-2021) "
+                                  "sobre tierra, memoria histórica, participación política, conflicto y construcción de paz, y cito mis fuentes."),
+            "suggested_questions": [
+                "¿Qué es la Reforma Rural Integral y qué dicen las investigaciones sobre su implementación?",
+                "¿Cómo se relaciona la concentración de la tierra con el conflicto armado en Colombia?",
+                "¿Qué son las Zonas de Reserva Campesina?",
+                "¿Qué dificultades ha tenido la restitución de tierras?",
+            ],
+            "suggested_questions_after_answer": {"enabled": False},
+            "retriever_resource": {"enabled": False},
+            "sensitive_word_avoidance": {"enabled": False}, "speech_to_text": {"enabled": False},
+            "text_to_speech": {"enabled": False, "language": "", "voice": ""},
+        },
+        "graph": {"nodes": nodos, "edges": aristas, "viewport": {"x": 0, "y": 0, "zoom": 0.5}},
+    },
+}
+
+
+class Bloque(str):
+    pass
+
+
+yaml.add_representer(Bloque, lambda d, s_: d.represent_scalar("tag:yaml.org,2002:str", s_, style="|"))
+for n in nodos:
+    if "code" in n["data"]:
+        n["data"]["code"] = Bloque(n["data"]["code"])
+    if n["data"]["type"] == "llm":
+        n["data"]["prompt_template"][0]["text"] = Bloque(PROMPT)
+(AQUI / "chatflow_paz_v2.yml").write_text(yaml.dump(dsl, allow_unicode=True, sort_keys=False, width=1000),
+                                          encoding="utf-8")
+print("Listo: chatflow_paz_v2.yml")

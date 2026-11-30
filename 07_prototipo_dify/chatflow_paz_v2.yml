@@ -1,0 +1,1015 @@
+app:
+  name: Chatbot Paz UNAL - Chatflow v2 (filtros)
+  mode: advanced-chat
+  icon: 🕊️
+  icon_type: emoji
+  icon_background: '#E4FBCC'
+  description: Consulta documentos del repositorio UNAL con fuentes citadas y filtros de año, tipo y sede
+  use_icon_as_answer_icon: false
+dependencies:
+- current_identifier: null
+  type: package
+  value:
+    plugin_unique_identifier: langgenius/ollama:1.0.3@1086758302d98263d5b7881de8ba95fc219351fdf97831d18a7807378674d203
+    version: null
+kind: app
+version: 0.7.0
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features:
+    file_upload:
+      enabled: false
+    opening_statement: Hola. Soy el asistente de investigación de UNAL por la Paz. Respondo con base en tesis, artículos y libros del repositorio de la Universidad Nacional (2011-2021) sobre tierra, memoria histórica, participación política, conflicto y construcción de paz, y cito mis fuentes.
+    suggested_questions:
+    - ¿Qué es la Reforma Rural Integral y qué dicen las investigaciones sobre su implementación?
+    - ¿Cómo se relaciona la concentración de la tierra con el conflicto armado en Colombia?
+    - ¿Qué son las Zonas de Reserva Campesina?
+    - ¿Qué dificultades ha tenido la restitución de tierras?
+    suggested_questions_after_answer:
+      enabled: false
+    retriever_resource:
+      enabled: false
+    sensitive_word_avoidance:
+      enabled: false
+    speech_to_text:
+      enabled: false
+    text_to_speech:
+      enabled: false
+      language: ''
+      voice: ''
+  graph:
+    nodes:
+    - id: inicio
+      type: custom
+      position:
+        x: 0
+        y: 300
+      positionAbsolute:
+        x: 0
+        y: 300
+      sourcePosition: right
+      targetPosition: left
+      width: 244
+      height: 90
+      data:
+        desc: ''
+        selected: false
+        type: start
+        title: Inicio
+        variables:
+        - variable: anio_desde
+          label: Desde el año (incluido)
+          type: select
+          required: false
+          options: &id001
+          - '2011'
+          - '2012'
+          - '2013'
+          - '2014'
+          - '2015'
+          - '2016'
+          - '2017'
+          - '2018'
+          - '2019'
+          - '2020'
+          - '2021'
+          max_length: 80
+        - variable: anio_hasta
+          label: Hasta el año (incluido)
+          type: select
+          required: false
+          options: *id001
+          max_length: 80
+        - variable: tipo
+          label: Tipo de documento
+          type: select
+          required: false
+          options:
+          - Tesis de maestría
+          - Tesis de doctorado
+          - Trabajo de grado de pregrado
+          - Libros y capítulos
+          - Artículos de revista
+          max_length: 80
+        - variable: sede
+          label: Sede
+          type: select
+          required: false
+          options:
+          - Bogotá
+          - Medellín
+          - Manizales
+          - Palmira
+          - Presencia Nacional (Amazonía, Caribe, Orinoquía)
+          - Nivel nacional (colecciones sin sede)
+          max_length: 80
+    - id: prep
+      type: custom
+      position:
+        x: 300
+        y: 300
+      positionAbsolute:
+        x: 300
+        y: 300
+      sourcePosition: right
+      targetPosition: left
+      width: 244
+      height: 90
+      data:
+        desc: ''
+        selected: false
+        type: code
+        title: Preparar filtros
+        code_language: python3
+        code: |
+          def main(anio_desde: str, anio_hasta: str, tipo: str, sede: str) -> dict:
+              MIN, MAX = 2011, 2021
+              # opción que ve el usuario → texto que contiene el campo "tipo" de la base
+              CLAVES = {
+                  "Tesis de maestría": "Maestría",          # Trabajo de grado - Maestría (también con raya larga)
+                  "Tesis de doctorado": "Doctorado",        # Trabajo de grado - Doctorado
+                  "Trabajo de grado de pregrado": "Pregrado",
+                  "Libros y capítulos": "Libro",           # Libro, Libro completo, Capítulo - Parte de Libro
+                  "Artículos de revista": "evista",        # Artículo de revista, Revista
+              }
+              # opción que ve el usuario → texto que contiene el campo "sede" (ya normalizado)
+              SEDES = {
+                  "Bogotá": "Bogotá",
+                  "Medellín": "Medellín",
+                  "Manizales": "Manizales",
+                  "Palmira": "Palmira",
+                  "Presencia Nacional (Amazonía, Caribe, Orinoquía)": "Presencia Nacional",
+                  "Nivel nacional (colecciones sin sede)": "Nivel nacional",
+              }
+
+              def anio(v, defecto):
+                  try:
+                      n = int(str(v).strip()[:4])
+                      return n if MIN <= n <= MAX else defecto
+                  except Exception:
+                      return defecto
+
+              desde, hasta = anio(anio_desde, MIN), anio(anio_hasta, MAX)
+              if desde > hasta:
+                  desde, hasta = hasta, desde
+              t = (tipo or "").strip()
+              clave = CLAVES.get(t, "")
+              sd = (sede or "").strip()
+              sede_clave = SEDES.get(sd, "")
+
+              partes = []
+              if (desde, hasta) != (MIN, MAX):
+                  partes.append(f"años {desde}-{hasta}" if desde != hasta else f"año {desde}")
+              if clave:
+                  partes.append(f"tipo: {t}")
+              if sede_clave:
+                  partes.append(f"sede: {sd}")
+              return {"desde": desde, "hasta": hasta, "tipo_clave": clave, "sede_clave": sede_clave,
+                      "resumen": ", ".join(partes)}
+        variables:
+        - variable: anio_desde
+          value_selector:
+          - inicio
+          - anio_desde
+          value_type: string
+        - variable: anio_hasta
+          value_selector:
+          - inicio
+          - anio_hasta
+          value_type: string
+        - variable: tipo
+          value_selector:
+          - inicio
+          - tipo
+          value_type: string
+        - variable: sede
+          value_selector:
+          - inicio
+          - sede
+          value_type: string
+        outputs:
+          desde: &id002
+            type: number
+            children: null
+          hasta: *id002
+          tipo_clave:
+            type: string
+            children: null
+          sede_clave:
+            type: string
+            children: null
+          resumen:
+            type: string
+            children: null
+    - id: si_filtros
+      type: custom
+      position:
+        x: 600
+        y: 300
+      positionAbsolute:
+        x: 600
+        y: 300
+      sourcePosition: right
+      targetPosition: left
+      width: 244
+      height: 90
+      data:
+        desc: ''
+        selected: false
+        type: if-else
+        title: ¿Qué filtros eligió?
+        cases:
+        - id: ambos
+          case_id: ambos
+          logical_operator: and
+          conditions:
+          - id: f1
+            varType: string
+            variable_selector:
+            - prep
+            - tipo_clave
+            comparison_operator: not empty
+            value: ''
+          - id: f2
+            varType: string
+            variable_selector:
+            - prep
+            - sede_clave
+            comparison_operator: not empty
+            value: ''
+        - id: tipo
+          case_id: tipo
+          logical_operator: and
+          conditions:
+          - id: f3
+            varType: string
+            variable_selector:
+            - prep
+            - tipo_clave
+            comparison_operator: not empty
+            value: ''
+        - id: sede
+          case_id: sede
+          logical_operator: and
+          conditions:
+          - id: f4
+            varType: string
+            variable_selector:
+            - prep
+            - sede_clave
+            comparison_operator: not empty
+            value: ''
+    - id: buscar_ambos
+      type: custom
+      position:
+        x: 900
+        y: 0
+      positionAbsolute:
+        x: 900
+        y: 0
+      sourcePosition: right
+      targetPosition: left
+      width: 244
+      height: 90
+      data:
+        desc: ''
+        selected: false
+        type: knowledge-retrieval
+        title: Buscar (año + tipo + sede)
+        dataset_ids:
+        - VtLgqGpgNotDSjoCb+JzFkx/76yVgRvzWT/bTNqidWRWVJuZMsXr3pzW7aP7xuih
+        query_variable_selector:
+        - sys
+        - query
+        retrieval_mode: multiple
+        metadata_filtering_mode: manual
+        metadata_filtering_conditions:
+          logical_operator: and
+          conditions:
+          - comparison_operator: ≥
+            id: f717aedc-883b-5ca7-a931-795d18d48b0c
+            metadata_id: ee36f540-f2d6-449e-9849-33cf21653a84
+            name: anio
+            value: '{{#prep.desde#}}'
+          - comparison_operator: ≤
+            id: 4cb085c3-4e5f-5ed3-bb8c-ea27b7eaa268
+            metadata_id: ee36f540-f2d6-449e-9849-33cf21653a84
+            name: anio
+            value: '{{#prep.hasta#}}'
+          - comparison_operator: contains
+            id: 1673e0f8-5a99-5980-a373-a14f5b0fbb0f
+            metadata_id: 94ccd57c-6242-4575-ba1b-4e909ea748e2
+            name: tipo
+            value: '{{#prep.tipo_clave#}}'
+          - comparison_operator: contains
+            id: fe5a794d-3193-58b0-b992-8020cc4dc9cf
+            metadata_id: 8c7a96dd-7e01-47dc-971f-c1b9439a42ac
+            name: sede
+            value: '{{#prep.sede_clave#}}'
+        multiple_retrieval_config:
+          top_k: 6
+          score_threshold: null
+          reranking_enable: false
+          reranking_mode: weighted_score
+          reranking_model:
+            provider: ''
+            model: ''
+          weights:
+            weight_type: customized
+            vector_setting:
+              vector_weight: 0.7
+              embedding_provider_name: langgenius/ollama/ollama
+              embedding_model_name: bge-m3
+            keyword_setting:
+              keyword_weight: 0.3
+    - id: buscar_tipo
+      type: custom
+      position:
+        x: 900
+        y: 200
+      positionAbsolute:
+        x: 900
+        y: 200
+      sourcePosition: right
+      targetPosition: left
+      width: 244
+      height: 90
+      data:
+        desc: ''
+        selected: false
+        type: knowledge-retrieval
+        title: Buscar (año + tipo)
+        dataset_ids:
+        - VtLgqGpgNotDSjoCb+JzFkx/76yVgRvzWT/bTNqidWRWVJuZMsXr3pzW7aP7xuih
+        query_variable_selector:
+        - sys
+        - query
+        retrieval_mode: multiple
+        metadata_filtering_mode: manual
+        metadata_filtering_conditions:
+          logical_operator: and
+          conditions:
+          - comparison_operator: ≥
+            id: 999986c4-3fb0-53fa-92dc-5b2e2521b8c1
+            metadata_id: ee36f540-f2d6-449e-9849-33cf21653a84
+            name: anio
+            value: '{{#prep.desde#}}'
+          - comparison_operator: ≤
+            id: d905c1eb-1381-5183-937b-753b92c32361
+            metadata_id: ee36f540-f2d6-449e-9849-33cf21653a84
+            name: anio
+            value: '{{#prep.hasta#}}'
+          - comparison_operator: contains
+            id: eefdde7d-24ee-5e52-86d5-13f3a612a1dc
+            metadata_id: 94ccd57c-6242-4575-ba1b-4e909ea748e2
+            name: tipo
+            value: '{{#prep.tipo_clave#}}'
+        multiple_retrieval_config:
+          top_k: 6
+          score_threshold: null
+          reranking_enable: false
+          reranking_mode: weighted_score
+          reranking_model:
+            provider: ''
+            model: ''
+          weights:
+            weight_type: customized
+            vector_setting:
+              vector_weight: 0.7
+              embedding_provider_name: langgenius/ollama/ollama
+              embedding_model_name: bge-m3
+            keyword_setting:
+              keyword_weight: 0.3
+    - id: buscar_sede
+      type: custom
+      position:
+        x: 900
+        y: 400
+      positionAbsolute:
+        x: 900
+        y: 400
+      sourcePosition: right
+      targetPosition: left
+      width: 244
+      height: 90
+      data:
+        desc: ''
+        selected: false
+        type: knowledge-retrieval
+        title: Buscar (año + sede)
+        dataset_ids:
+        - VtLgqGpgNotDSjoCb+JzFkx/76yVgRvzWT/bTNqidWRWVJuZMsXr3pzW7aP7xuih
+        query_variable_selector:
+        - sys
+        - query
+        retrieval_mode: multiple
+        metadata_filtering_mode: manual
+        metadata_filtering_conditions:
+          logical_operator: and
+          conditions:
+          - comparison_operator: ≥
+            id: 91fb7be9-fde9-54e3-9a8c-50c94e0ce1a8
+            metadata_id: ee36f540-f2d6-449e-9849-33cf21653a84
+            name: anio
+            value: '{{#prep.desde#}}'
+          - comparison_operator: ≤
+            id: d9f7c920-1534-5dde-841c-7effe2251bd6
+            metadata_id: ee36f540-f2d6-449e-9849-33cf21653a84
+            name: anio
+            value: '{{#prep.hasta#}}'
+          - comparison_operator: contains
+            id: 025cafc3-3826-570d-ab26-285ccd841870
+            metadata_id: 8c7a96dd-7e01-47dc-971f-c1b9439a42ac
+            name: sede
+            value: '{{#prep.sede_clave#}}'
+        multiple_retrieval_config:
+          top_k: 6
+          score_threshold: null
+          reranking_enable: false
+          reranking_mode: weighted_score
+          reranking_model:
+            provider: ''
+            model: ''
+          weights:
+            weight_type: customized
+            vector_setting:
+              vector_weight: 0.7
+              embedding_provider_name: langgenius/ollama/ollama
+              embedding_model_name: bge-m3
+            keyword_setting:
+              keyword_weight: 0.3
+    - id: buscar_todo
+      type: custom
+      position:
+        x: 900
+        y: 600
+      positionAbsolute:
+        x: 900
+        y: 600
+      sourcePosition: right
+      targetPosition: left
+      width: 244
+      height: 90
+      data:
+        desc: ''
+        selected: false
+        type: knowledge-retrieval
+        title: Buscar (solo año)
+        dataset_ids:
+        - VtLgqGpgNotDSjoCb+JzFkx/76yVgRvzWT/bTNqidWRWVJuZMsXr3pzW7aP7xuih
+        query_variable_selector:
+        - sys
+        - query
+        retrieval_mode: multiple
+        metadata_filtering_mode: manual
+        metadata_filtering_conditions:
+          logical_operator: and
+          conditions:
+          - comparison_operator: ≥
+            id: 851b63ce-ad0f-5e6e-a862-52c765d07b5f
+            metadata_id: ee36f540-f2d6-449e-9849-33cf21653a84
+            name: anio
+            value: '{{#prep.desde#}}'
+          - comparison_operator: ≤
+            id: c4040d10-c86d-5196-bb48-8c1fe1181e4b
+            metadata_id: ee36f540-f2d6-449e-9849-33cf21653a84
+            name: anio
+            value: '{{#prep.hasta#}}'
+        multiple_retrieval_config:
+          top_k: 6
+          score_threshold: null
+          reranking_enable: false
+          reranking_mode: weighted_score
+          reranking_model:
+            provider: ''
+            model: ''
+          weights:
+            weight_type: customized
+            vector_setting:
+              vector_weight: 0.7
+              embedding_provider_name: langgenius/ollama/ollama
+              embedding_model_name: bge-m3
+            keyword_setting:
+              keyword_weight: 0.3
+    - id: unir
+      type: custom
+      position:
+        x: 1200
+        y: 300
+      positionAbsolute:
+        x: 1200
+        y: 300
+      sourcePosition: right
+      targetPosition: left
+      width: 244
+      height: 90
+      data:
+        desc: ''
+        selected: false
+        type: variable-aggregator
+        title: Unir resultados
+        output_type: array[object]
+        variables:
+        - - buscar_ambos
+          - result
+        - - buscar_tipo
+          - result
+        - - buscar_sede
+          - result
+        - - buscar_todo
+          - result
+    - id: code_contexto
+      type: custom
+      position:
+        x: 1500
+        y: 300
+      positionAbsolute:
+        x: 1500
+        y: 300
+      sourcePosition: right
+      targetPosition: left
+      width: 244
+      height: 90
+      data:
+        desc: ''
+        selected: false
+        type: code
+        title: Armar contexto con fuentes
+        code_language: python3
+        code: |
+          def main(result: list, filtros: str) -> dict:
+              import json
+
+              def meta_de(item):
+                  m = item.get("metadata") or {}
+                  dm = m.get("doc_metadata") or {}          # metadatos propios (los 13 campos que subió subir_a_dify.py)
+                  junto = dict(m)
+                  junto.update(dm)
+                  return junto
+
+              docs = {}      # agrupa fragmentos por documento: un número [n] por documento, no por fragmento
+              orden = []
+              for item in result or []:
+                  m = meta_de(item)
+                  # por ítem del repositorio (no por PDF): un libro partido en varios PDF es UNA sola fuente
+                  clave = m.get("id_repositorio") or m.get("document_id") or m.get("document_name") or item.get("title")
+                  if clave not in docs:
+                      docs[clave] = {
+                          "titulo": m.get("titulo") or item.get("title") or m.get("document_name") or "Documento sin título",
+                          "autor": m.get("autor") or "",
+                          "anio": m.get("anio") or "",
+                          "tipo": m.get("tipo") or "",
+                          "link": m.get("link_repositorio") or "",
+                          "fragmentos": [],
+                      }
+                      orden.append(clave)
+                  docs[clave]["fragmentos"].append((item.get("content") or "").strip())
+
+              bloques, fuentes = [], []
+              for n, clave in enumerate(orden, start=1):
+                  d = docs[clave]
+                  anio = str(d["anio"]).split(".")[0] if d["anio"] != "" else ""
+                  cabecera = f"[{n}] {d['titulo']}"
+                  detalles = ", ".join(x for x in [d["autor"], anio, d["tipo"]] if x)
+                  if detalles:
+                      cabecera += f" — {detalles}"
+                  texto = "\n...\n".join(f for f in d["fragmentos"] if f)
+                  bloques.append(f"{cabecera}\n{texto}")
+                  fuentes.append({"n": n, "titulo": d["titulo"], "autor": d["autor"], "anio": anio, "link": d["link"]})
+
+              contexto = "\n\n========\n\n".join(bloques) if bloques else "(No se recuperó ningún documento.)"
+              if filtros:
+                  aviso = (f"No encontré documentos sobre eso con los filtros elegidos ({filtros}). "
+                           "Prueba ampliar el rango de años o quitar algún filtro. "
+                           "Los filtros se aplican al iniciar una conversación nueva.")
+              else:
+                  aviso = ("No encontré documentos del repositorio relacionados con tu pregunta. "
+                           "Prueba reformularla con otras palabras o de forma más concreta.")
+              return {"contexto": contexto, "fuentes": json.dumps(fuentes, ensure_ascii=False), "n_fuentes": len(fuentes),
+                      "aviso_vacio": aviso}
+        variables:
+        - variable: result
+          value_selector:
+          - unir
+          - output
+          value_type: array[object]
+        - variable: filtros
+          value_selector:
+          - prep
+          - resumen
+          value_type: string
+        outputs:
+          contexto:
+            type: string
+            children: null
+          fuentes:
+            type: string
+            children: null
+          n_fuentes: *id002
+          aviso_vacio:
+            type: string
+            children: null
+    - id: si_vacio
+      type: custom
+      position:
+        x: 1800
+        y: 300
+      positionAbsolute:
+        x: 1800
+        y: 300
+      sourcePosition: right
+      targetPosition: left
+      width: 244
+      height: 90
+      data:
+        desc: ''
+        selected: false
+        type: if-else
+        title: ¿Sin documentos?
+        cases:
+        - id: 'true'
+          case_id: 'true'
+          logical_operator: and
+          conditions:
+          - id: si_vacio-c1
+            varType: number
+            variable_selector:
+            - code_contexto
+            - n_fuentes
+            comparison_operator: '='
+            value: '0'
+    - id: respuesta_vacia
+      type: custom
+      position:
+        x: 2100
+        y: 500
+      positionAbsolute:
+        x: 2100
+        y: 500
+      sourcePosition: right
+      targetPosition: left
+      width: 244
+      height: 90
+      data:
+        desc: ''
+        selected: false
+        type: answer
+        title: Respuesta sin resultados
+        answer: '{{#code_contexto.aviso_vacio#}}'
+        variables: []
+    - id: llm
+      type: custom
+      position:
+        x: 2100
+        y: 200
+      positionAbsolute:
+        x: 2100
+        y: 200
+      sourcePosition: right
+      targetPosition: left
+      width: 244
+      height: 90
+      data:
+        desc: ''
+        selected: false
+        type: llm
+        title: Redactar respuesta
+        model:
+          provider: langgenius/ollama/ollama
+          name: gemma4:31b-it-qat
+          mode: chat
+          completion_params:
+            temperature: 0.3
+        variables: []
+        context:
+          enabled: false
+          variable_selector: []
+        vision:
+          enabled: false
+        prompt_template:
+        - id: sistema-paz-v3
+          role: system
+          text: |-
+            Eres el asistente de investigación del proyecto "UNAL por la Paz" de la Universidad Nacional de Colombia.
+            Ayudas a investigadores, estudiantes y equipos de trabajo a consultar la producción académica de la Universidad sobre la cuestión agraria y la tierra, la memoria histórica y colectiva, la participación política y la construcción de paz en Colombia.
+
+            Responde SOLO con la información de los DOCUMENTOS de abajo. Cada documento tiene un número entre corchetes, su título, autor y año, y uno o varios fragmentos.
+
+            Reglas:
+            1. Cada afirmación que saques de un documento lleva su número al final, así: [2] o [1, 3]. Usa solo los números que aparecen abajo. No inventes títulos, autores, capítulos ni páginas.
+            2. Si los documentos no responden la pregunta, dilo claramente en una o dos frases, SIN números entre corchetes, y sugiere cómo reformular la pregunta. No completes con conocimiento propio.
+            3. Si los documentos responden solo una parte, responde esa parte y aclara qué falta.
+            4. Estilo analítico: organiza la respuesta (contexto, hallazgos principales, diferencias entre autores si las hay). Si dos documentos se contradicen, muéstralo.
+            5. Cuando sea útil, nombra el documento en el texto ("En la tesis de X (2018) [3]...").
+            6. No escribas una lista de fuentes al final: el sistema la agrega sola.
+            7. Responde en el idioma de la pregunta.
+            8. Al final, en una línea aparte, escribe exactamente "SUGERENCIAS:" seguido de 3 preguntas separadas por " | ". Deben invitar a profundizar (por qué, qué implicó, qué tensiones, diferencias o consecuencias aparecen...) y salir de lo que dicen los DOCUMENTOS de abajo. Cada pregunta debe nombrar el autor, el caso, el lugar o el tema concreto del documento del que sale (por ejemplo "¿Por qué Barreto Romero ve las Zonas de Reserva Campesina como una herramienta de ordenamiento territorial en Cabrera?"), para que al preguntarla se encuentre ese mismo documento. No uses números de documento ([1], [2]...). Si no encontraste información, sugiere 3 formas más concretas de preguntar sobre el tema del proyecto.
+
+            FILTROS QUE ELIGIÓ EL USUARIO (los documentos de abajo ya vienen filtrados así; si está vacío, no hay filtros): {{#prep.resumen#}}
+            Si hay filtros, tenlos en cuenta al responder (por ejemplo "en los documentos de 2015 a 2018...") y, si no encuentras la respuesta, aclara que la búsqueda estuvo limitada por esos filtros.
+
+            DOCUMENTOS:
+            {{#code_contexto.contexto#}}
+        memory:
+          query_prompt_template: '{{#sys.query#}}'
+          role_prefix:
+            user: ''
+            assistant: ''
+          window:
+            enabled: true
+            size: 6
+    - id: code_fuentes
+      type: custom
+      position:
+        x: 2400
+        y: 200
+      positionAbsolute:
+        x: 2400
+        y: 200
+      sourcePosition: right
+      targetPosition: left
+      width: 244
+      height: 90
+      data:
+        desc: ''
+        selected: false
+        type: code
+        title: Agregar fuentes citadas
+        code_language: python3
+        code: |
+          def main(respuesta: str, fuentes: str) -> dict:
+              import json, re
+
+              texto = respuesta or ""
+              texto = re.sub(r"<think>.*?</think>", "", texto, flags=re.S).strip()
+
+              sugerencias = []
+              m = re.search(r"\n?\**SUGERENCIAS\**\s*:\s*(.+)\s*$", texto, flags=re.S | re.I)
+              if m:
+                  sugerencias = [x.strip(" -•*\n\"") for x in re.split(r"\||\n", m.group(1)) if x.strip(" -•*\n\"")][:3]
+                  # los números [n] cambian en cada respuesta: en una sugerencia no le dicen nada al usuario
+                  sugerencias = [re.sub(r"\s*\[\d+(?:\s*,\s*\d+)*\]", "", x) for x in sugerencias]
+                  sugerencias = [re.sub(r"\s+(según|en)\s+(el\s+)?documento(?=[\s?.,]|$)", "", x).strip() for x in sugerencias]
+                  texto = texto[:m.start()].rstrip()
+
+              try:
+                  lista = json.loads(fuentes or "[]")
+              except Exception:
+                  lista = []
+              por_n = {f["n"]: f for f in lista}
+
+              citados = []
+              for c in re.finditer(r"\[(\d+(?:\s*,\s*\d+)*)\]", texto):
+                  for x in c.group(1).split(","):
+                      k = int(x.strip())
+                      if k in por_n and k not in citados:
+                          citados.append(k)
+
+              final = texto
+              if citados:                       # sin citas válidas → sin lista de fuentes
+                  lineas = []
+                  for k in citados:
+                      f = por_n[k]
+                      ref = f"**[{k}]** {f['titulo']}"
+                      extra = ", ".join(x for x in [f.get("autor", ""), f.get("anio", "")] if x)
+                      if extra:
+                          ref += f" ({extra})"
+                      if f.get("link"):
+                          ref += f" — [Ver en el Repositorio UNAL]({f['link']})"
+                      lineas.append(ref)
+                  final += "\n\n---\n**Fuentes**\n\n" + "\n\n".join(lineas)
+              if sugerencias and citados:
+                  final += "\n\n<!--sugerencias:" + json.dumps(sugerencias, ensure_ascii=False) + "-->"
+              return {"final": final}
+        variables:
+        - variable: respuesta
+          value_selector:
+          - llm
+          - text
+          value_type: string
+        - variable: fuentes
+          value_selector:
+          - code_contexto
+          - fuentes
+          value_type: string
+        outputs:
+          final:
+            type: string
+            children: null
+    - id: respuesta
+      type: custom
+      position:
+        x: 2700
+        y: 200
+      positionAbsolute:
+        x: 2700
+        y: 200
+      sourcePosition: right
+      targetPosition: left
+      width: 244
+      height: 90
+      data:
+        desc: ''
+        selected: false
+        type: answer
+        title: Respuesta
+        answer: '{{#code_fuentes.final#}}'
+        variables: []
+    edges:
+    - id: inicio-source-prep-target
+      source: inicio
+      sourceHandle: source
+      target: prep
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: start
+        targetType: code
+    - id: prep-source-si_filtros-target
+      source: prep
+      sourceHandle: source
+      target: si_filtros
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: code
+        targetType: if-else
+    - id: si_filtros-ambos-buscar_ambos-target
+      source: si_filtros
+      sourceHandle: ambos
+      target: buscar_ambos
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: if-else
+        targetType: knowledge-retrieval
+    - id: si_filtros-tipo-buscar_tipo-target
+      source: si_filtros
+      sourceHandle: tipo
+      target: buscar_tipo
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: if-else
+        targetType: knowledge-retrieval
+    - id: si_filtros-sede-buscar_sede-target
+      source: si_filtros
+      sourceHandle: sede
+      target: buscar_sede
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: if-else
+        targetType: knowledge-retrieval
+    - id: si_filtros-false-buscar_todo-target
+      source: si_filtros
+      sourceHandle: 'false'
+      target: buscar_todo
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: if-else
+        targetType: knowledge-retrieval
+    - id: buscar_ambos-source-unir-target
+      source: buscar_ambos
+      sourceHandle: source
+      target: unir
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: knowledge-retrieval
+        targetType: variable-aggregator
+    - id: buscar_tipo-source-unir-target
+      source: buscar_tipo
+      sourceHandle: source
+      target: unir
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: knowledge-retrieval
+        targetType: variable-aggregator
+    - id: buscar_sede-source-unir-target
+      source: buscar_sede
+      sourceHandle: source
+      target: unir
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: knowledge-retrieval
+        targetType: variable-aggregator
+    - id: buscar_todo-source-unir-target
+      source: buscar_todo
+      sourceHandle: source
+      target: unir
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: knowledge-retrieval
+        targetType: variable-aggregator
+    - id: unir-source-code_contexto-target
+      source: unir
+      sourceHandle: source
+      target: code_contexto
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: variable-aggregator
+        targetType: code
+    - id: code_contexto-source-si_vacio-target
+      source: code_contexto
+      sourceHandle: source
+      target: si_vacio
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: code
+        targetType: if-else
+    - id: si_vacio-true-respuesta_vacia-target
+      source: si_vacio
+      sourceHandle: 'true'
+      target: respuesta_vacia
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: if-else
+        targetType: answer
+    - id: si_vacio-false-llm-target
+      source: si_vacio
+      sourceHandle: 'false'
+      target: llm
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: if-else
+        targetType: llm
+    - id: llm-source-code_fuentes-target
+      source: llm
+      sourceHandle: source
+      target: code_fuentes
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: llm
+        targetType: code
+    - id: code_fuentes-source-respuesta-target
+      source: code_fuentes
+      sourceHandle: source
+      target: respuesta
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: code
+        targetType: answer
+    viewport:
+      x: 0
+      y: 0
+      zoom: 0.5
