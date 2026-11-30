@@ -29,4 +29,5 @@ export type ChatMessage = {
   phase?: 'buscando' | 'redactando'
 }
 
-export type Source = { n: number; title: string; meta: string; url: string }
+// n: "1", "2"... (repositorio UNAL) o "A", "B"... (documentos de contexto general, ref = true) — 30-nov
+export type Source = { n: string; title: string; meta: string; url: string; ref?: boolean }

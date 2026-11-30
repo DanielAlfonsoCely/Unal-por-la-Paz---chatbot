@@ -3,10 +3,12 @@ import type { Source } from './types'
 // El Chatflow termina la respuesta así:
 //   texto con citas [1] [2]...
 //   \n\n---\n**Fuentes**\n\n**[1]** Título (Autor, 2018) — [Ver en el Repositorio UNAL](https://...)
+//   \n\n**Documentos de referencia** (contexto general...)\n\n**[A]** Título (Entidad, 2016)   ← v2, 30-nov (puede venir sin **Fuentes**)
 //   \n\n<!--sugerencias:["...","...","..."]-->
 
 const RE_SUGERENCIAS = /<!--\s*sugerencias\s*:\s*([\s\S]*?)-->/i
-const RE_FUENTES = /(?:^|\n)[ \t]*-{3,}[ \t]*\n+[ \t]*\*\*\s*Fuentes\s*\*\*[ \t]*:?[ \t]*(?:\n|$)/i
+const RE_FUENTES = /(?:^|\n)[ \t]*-{3,}[ \t]*\n+(?=[ \t]*\*\*\s*(?:Fuentes|Documentos de referencia)\s*\*\*)/i
+const RE_REF = /^\*\*\s*Documentos de referencia\s*\*\*/i
 
 export type ParsedAnswer = {
   body: string
@@ -56,12 +58,17 @@ function parseSources(bloque: string): Source[] {
     .map((l) => l.trim())
     .filter(Boolean)
 
+  let ref = false
   for (const linea of lineas) {
+    if (RE_REF.test(linea)) {
+      ref = true
+      continue
+    }
     let l = linea.replace(/^[-*•]\s+/, '')
-    // número: **[1]**, [1], 1.
-    const mn = l.match(/^\*{0,2}\[(\d+)\]\*{0,2}\s*|^(\d+)[.)]\s+/)
+    // número o letra: **[1]**, [1], 1., **[A]**
+    const mn = l.match(/^\*{0,2}\[(\d+|[A-H])\]\*{0,2}\s*|^(\d+)[.)]\s+/)
     if (!mn) continue
-    const n = Number(mn[1] ?? mn[2])
+    const n = String(mn[1] ?? mn[2])
     l = l.slice(mn[0].length)
 
     // enlace al final: — [texto](url)  o una URL suelta
@@ -95,7 +102,7 @@ function parseSources(bloque: string): Source[] {
       }
     }
     const title = l.replace(/^\*+|\*+$/g, '').trim() || 'Documento sin título'
-    out.push({ n, title, meta, url })
+    out.push({ n, title, meta, url, ref: ref || /^[A-H]$/.test(n) })
   }
   return out
 }
@@ -105,7 +112,7 @@ function parseSources(bloque: string): Source[] {
  * pinta como etiquetas con tooltip. No toca enlaces Markdown reales ([texto](url)).
  */
 export function linkCitations(md: string): string {
-  return md.replace(/\[(\d+(?:\s*[,;]\s*\d+)*)\](?!\()/g, (_m, grupo: string) =>
+  return md.replace(/\[((?:\d+|[A-H])(?:\s*[,;]\s*(?:\d+|[A-H]))*)\](?!\()/g, (_m, grupo: string) =>
     grupo
       .split(/[,;]/)
       .map((x) => x.trim())
@@ -120,7 +127,7 @@ export function answerToClipboard(p: ParsedAnswer): string {
   let t = p.body
   if (p.sources.length) {
     t +=
-      '\n\nFuentes:\n' +
+      '\n\nFuentes y documentos de referencia:\n' +
       p.sources
         .map((s) => `[${s.n}] ${s.title}${s.meta ? ` (${s.meta})` : ''}${s.url ? ` — ${s.url}` : ''}`)
         .join('\n')

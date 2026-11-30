@@ -88,28 +88,49 @@ function CopyButton({ text }: { text: string }) {
   )
 }
 
+function SourceGrid({ sources }: { sources: Source[] }) {
+  return (
+    <ol className="sources-grid">
+      {sources.map((s) => (
+        <li key={s.n} className="source-card">
+          <span className={`source-n${s.ref ? ' source-n-ref' : ''}`}>{s.n}</span>
+          <div className="source-body">
+            <p className="source-name">{s.title}</p>
+            {s.meta && <p className="source-meta">{s.meta}</p>}
+            {s.url && (
+              <a className="source-link" href={s.url} target="_blank" rel="noopener noreferrer">
+                {s.ref ? 'Ver documento' : 'Ver en el repositorio'} <IconExternal width={13} height={13} />
+              </a>
+            )}
+          </div>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
 function SourceCards({ sources }: { sources: Source[] }) {
+  const unal = sources.filter((s) => !s.ref)
+  const refs = sources.filter((s) => s.ref)
   return (
     <section className="sources" aria-label="Fuentes">
-      <h3 className="sources-title">
-        <IconBook width={15} height={15} /> Fuentes
-      </h3>
-      <ol className="sources-grid">
-        {sources.map((s) => (
-          <li key={s.n} className="source-card">
-            <span className="source-n">{s.n}</span>
-            <div className="source-body">
-              <p className="source-name">{s.title}</p>
-              {s.meta && <p className="source-meta">{s.meta}</p>}
-              {s.url && (
-                <a className="source-link" href={s.url} target="_blank" rel="noopener noreferrer">
-                  Ver en el repositorio <IconExternal width={13} height={13} />
-                </a>
-              )}
-            </div>
-          </li>
-        ))}
-      </ol>
+      {unal.length > 0 && (
+        <>
+          <h3 className="sources-title">
+            <IconBook width={15} height={15} /> Fuentes
+          </h3>
+          <SourceGrid sources={unal} />
+        </>
+      )}
+      {refs.length > 0 && (
+        <>
+          <h3 className={`sources-title${unal.length ? ' sources-title-ref' : ''}`}>
+            <IconBook width={15} height={15} /> Documentos de referencia
+          </h3>
+          <p className="sources-note">Contexto general: no hacen parte del repositorio de la UNAL.</p>
+          <SourceGrid sources={refs} />
+        </>
+      )}
     </section>
   )
 }
@@ -148,15 +169,16 @@ function AssistantMessage({ m, onSettled }: { m: ChatMessage; onSettled?: (id: s
     () => ({
       a: ({ href, children }) => {
         if (href?.startsWith('#cita-')) {
-          const n = Number(href.slice(6))
+          const n = href.slice(6)
           const s = byN.get(n)
           const label = s ? `${s.title}${s.meta ? ` (${s.meta})` : ''}` : `Fuente ${n}`
+          const cls = /^[A-H]$/.test(n) ? 'cite cite-ref' : 'cite'
           return s?.url ? (
-            <a className="cite" href={s.url} target="_blank" rel="noopener noreferrer" data-tip={label} aria-label={`Fuente ${n}: ${label}`}>
+            <a className={cls} href={s.url} target="_blank" rel="noopener noreferrer" data-tip={label} aria-label={`Fuente ${n}: ${label}`}>
               {n}
             </a>
           ) : (
-            <span className="cite" tabIndex={0} data-tip={label} aria-label={`Fuente ${n}: ${label}`}>
+            <span className={cls} tabIndex={0} data-tip={label} aria-label={`Fuente ${n}: ${label}`}>
               {n}
             </span>
           )
