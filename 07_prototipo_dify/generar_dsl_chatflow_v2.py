@@ -50,9 +50,13 @@ REGLA_8 = (
     'herramienta de ordenamiento territorial en Cabrera?"), para que al preguntarla se encuentre ese mismo documento. '
     'No uses números de documento ([1], [2]...). Si no encontraste información, sugiere 3 formas más concretas de '
     'preguntar sobre el tema del proyecto.')
-_i = PROMPT.index("8. Al final")
-_j = PROMPT.index("tema del proyecto.", _i) + len("tema del proyecto.")
-PROMPT = PROMPT[:_i] + REGLA_8 + PROMPT[_j:]
+# 1-dic: a Natalia/Daniela no les gustó (parecen preguntas de comprensión lectora; quieren preguntas investigativas):
+# se vuelve a la regla 8 de la v1. REGLA_8 queda solo como referencia.
+USAR_REGLA_8_ANCLADA = False
+if USAR_REGLA_8_ANCLADA:
+    _i = PROMPT.index("8. Al final")
+    _j = PROMPT.index("tema del proyecto.", _i) + len("tema del proyecto.")
+    PROMPT = PROMPT[:_i] + REGLA_8 + PROMPT[_j:]
 # v2: el modelo sabe qué filtros eligió el usuario (los documentos ya vienen filtrados así)
 _DOCS = "DOCUMENTOS:\n{{#code_contexto.contexto#}}"
 assert _DOCS in PROMPT
