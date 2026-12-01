@@ -15,6 +15,7 @@ Uso (en tmux, con el venv activado y ANTES `ollama stop gemma4:31b-it-qat` para 
   python subir_contexto.py --hasta-prioridad 1   # solo los de prioridad 1
   python subir_contexto.py                       # todos
   python subir_contexto.py --solo-estado         # cómo va el indexado
+  python subir_contexto.py --actualizar-meta     # vuelve a poner la metadata (p. ej. links) a lo ya subido; no sube nada
 No usar el chat de Dify mientras indexa.
 """
 import argparse
@@ -56,6 +57,8 @@ def main():
     ap.add_argument("--cola", type=int, default=2, help="máximo de documentos indexándose a la vez")
     ap.add_argument("--solo-revisar", action="store_true")
     ap.add_argument("--solo-estado", action="store_true")
+    ap.add_argument("--actualizar-meta", action="store_true",
+                    help="actualización parcial de la metadata de los documentos ya subidos (links, etc.)")
     args = ap.parse_args()
 
     filas = [r for r in leer_manifiesto() if int(r["prioridad"]) <= args.hasta_prioridad]
@@ -79,6 +82,20 @@ def main():
     if args.solo_estado:
         for nombre, (doc_id, est) in sorted(docs_base.items()):
             print(f"  {est:12s} {nombre}")
+        return
+
+    if args.actualizar_meta:
+        ok = 0
+        for r in filas:
+            if r["archivo"] not in docs_base:
+                print(f"  (no está en la base, no se actualiza): {r['archivo']}")
+                continue
+            st, j = sd.poner_metadatos(base_id, docs_base[r["archivo"]][0], campos, valores_meta(r))
+            if st == 200:
+                ok += 1
+            else:
+                print(f"  no se pudo con {r['archivo']} ({st}: {str(j)[:100]})")
+        print(f"Metadata actualizada: {ok} de {len(filas)}")
         return
 
     por_subir = [r for r in filas if r["archivo"] in presentes and r["archivo"] not in docs_base]
