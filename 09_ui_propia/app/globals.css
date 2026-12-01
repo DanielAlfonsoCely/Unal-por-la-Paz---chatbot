@@ -368,6 +368,73 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 .btn-stop:hover { background: var(--rojo-oscuro); }
 .disclaimer { max-width: 820px; margin: 0 auto; padding: 8px 28px 12px; font-size: 0.75rem; color: var(--gris-oscuro); text-align: center; line-height: 1.45; }
 
+/* ── Rediseño 1-dic-2026 ─────────────────────────────────── */
+/* Encabezado: más bajo y con escudo más grande; al bajar se encoge (clase .hdr-compact) */
+.hdr-top, .hdr-band, .hdr-badge, .hdr-title h1, .hdr-title p { transition: all 0.2s ease; }
+.hdr-band { min-height: 60px; padding: 8px 200px; }
+.hdr-title h1 { font-size: 1.35rem; }
+.hdr-title p { margin-top: 2px; font-size: 0.88rem; }
+.hdr-badge { left: 76px; width: 136px; height: 142px; border-radius: 0 0 68px 68px; padding-bottom: 12px; transform-origin: top center; }
+.hdr-badge img { width: 114px; height: 114px; }
+.hdr-badge-fallback { width: 114px; height: 114px; }
+.hdr-compact .hdr-top { height: 0; overflow: hidden; }
+.hdr-compact .hdr-band { min-height: 42px; padding: 5px 200px; }
+.hdr-compact .hdr-title { display: flex; align-items: baseline; justify-content: center; gap: 12px; flex-wrap: nowrap; white-space: nowrap; }
+.hdr-compact .hdr-title h1 { font-size: 1.05rem; }
+.hdr-compact .hdr-title p { margin: 0; font-size: 0.82rem; overflow: hidden; text-overflow: ellipsis; }
+.hdr-compact .hdr-badge { transform: scale(0.44); }
+
+/* Barra lateral: filtros arriba, historial abajo; todo desplaza junto (nada se monta encima) */
+.side { padding-top: 58px; overflow-y: auto; }
+.side-list { flex: none; overflow: visible; }
+.side-filtros { margin-top: 14px; }
+.side .fpanel { margin: 0; max-width: none; box-shadow: none; padding: 14px; border-radius: 12px; }
+.side .fpanel-grid { grid-template-columns: 1fr; gap: 12px; }
+.side .fgroup-period { grid-column: auto; }
+.side .fsel-list { width: 100%; max-width: 100%; max-height: 240px; }
+.fgroup-note { font-size: 0.74rem; color: var(--gris-oscuro); line-height: 1.4; }
+.fnote { margin: 12px 0 0; font-size: 0.8rem; line-height: 1.45; font-weight: 700; color: var(--texto); }
+.fchips-note.fnote { margin: 0; font-size: 0.76rem; }
+.fsummary-list { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.fsummary-row dt { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--gris-oscuro); }
+.fsummary-row dd { margin: 2px 0 0; font-size: 0.9rem; display: flex; align-items: center; gap: 6px; }
+.fsummary-row dd svg { color: var(--gris-oscuro); flex-shrink: 0; }
+.fbtn-mobile { display: none; }
+.toolbar-mobile { display: none; }
+
+/* Bienvenida y preguntas sugeridas dentro del hilo (ya no fijas abajo) */
+.welcome { margin: 3vh auto 22px; }
+.welcome-text { font-size: 1.08rem; }
+.sugs { margin: 0 auto 8px; max-width: 760px; }
+.sugs-follow { margin-top: -6px; max-width: none; }
+.sugs-label { display: block; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.09em; color: var(--gris-oscuro); font-weight: 600; margin: 0 0 8px 2px; }
+.sugs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.chip.sug { border-radius: 10px; padding: 9px 13px; font-size: 0.86rem; }
+.sugs-more { margin-top: 8px; }
+
+/* Fuentes en filas horizontales, botón a la derecha */
+.sources-grid { grid-template-columns: 1fr; gap: 8px; }
+.source-card { align-items: center; padding: 11px 14px; }
+.source-body { flex: 1; gap: 2px; }
+.source-link { align-self: center; margin-top: 0; flex-shrink: 0; padding: 6px 11px; }
+.source-nolink { flex-shrink: 0; font-size: 0.78rem; color: var(--gris-oscuro); }
+.msg-actions { flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.cite-legend { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--gris-oscuro); }
+.cite-legend .cite {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 1.35em; height: 1.35em; padding: 0 0.3em;
+  font-size: 0.7rem; font-weight: 700; line-height: 1; border-radius: 5px;
+  color: var(--verde-oscuro); background: var(--tinte-verde); border: 1px solid var(--verde-claro);
+}
+.cite-legend .cite.cite-ref { color: var(--gris-oscuro); background: var(--blanco); border-color: var(--gris-claro); }
+.cite-legend .cite::after { display: none; }
+
+/* Caja de texto más baja y aviso en una línea */
+.composer { padding-top: 6px; }
+.input-box { padding: 4px 4px 4px 4px; border-radius: 12px; align-items: center; }
+.input-box textarea { padding: 6px 10px; min-height: 34px; font-size: 0.97rem; }
+.btn-round { width: 36px; height: 36px; border-radius: 9px; }
+.disclaimer { padding: 6px 28px 8px; font-size: 0.72rem; }
+
 /* ── Responsive ──────────────────────────────────────────── */
 @media (max-width: 960px) {
   .hdr-menu { display: inline-flex; }
@@ -405,4 +472,57 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Ajustes 1-dic (tarde): menús sin barra horizontal, se abren hacia arriba si no caben; barra lateral más arriba */
+.fsel-list { overflow-x: hidden; }
+.fsel-opt { white-space: normal; }
+.fsel-list-up { top: auto; bottom: calc(100% + 6px); }
+.side { padding-top: 50px; gap: 0; }
+.side-filtros { margin-top: 10px; }
+.side .fpanel { padding: 12px 14px; }
+.side .fpanel-head { margin-bottom: 10px; }
+.side .fpanel-grid { gap: 10px; }
+.side .fnote { margin-top: 10px; }
+.side-label { margin-top: 16px; }
+
+/* ── Rediseño 1-dic-2026: celular y tableta ─────────────── */
+@media (max-width: 960px) {
+  .side { padding-top: 18px; }
+  .hdr-band { padding: 8px 24px 8px 170px; }
+  .hdr-compact .hdr-top { height: 34px; }      /* ahí está el botón Historial */
+  .hdr-compact .hdr-band { padding: 5px 24px 5px 90px; }
+  .hdr-compact .hdr-title { justify-content: flex-start; }
+  .toolbar-mobile { display: flex; }
+  .fbtn-mobile {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin: 18px auto 0; max-width: 420px; width: 100%;
+    background: var(--blanco); border: 1px solid var(--borde-suave); border-radius: 12px; padding: 11px 14px;
+    font-weight: 700; font-size: 0.92rem; color: var(--verde-oscuro); box-shadow: var(--sombra); text-align: left;
+  }
+  .fbtn-mobile span { flex-basis: 100%; padding-left: 24px; font-weight: 400; font-size: 0.78rem; color: var(--gris-oscuro); }
+}
+@media (max-width: 640px) {
+  .hdr-band { padding: 8px 14px 8px 100px; }
+  .hdr-badge { left: 12px; width: 80px; height: 90px; border-radius: 0 0 40px 40px; padding-bottom: 6px; }
+  .hdr-badge img, .hdr-badge-fallback { width: 66px; height: 66px; }
+  .hdr-compact .hdr-top { height: 30px; }
+  .hdr-compact .hdr-band { padding: 5px 14px 5px 64px; }
+  .hdr-compact .hdr-badge { transform: scale(0.5); }
+  .hdr-compact .hdr-title p { display: none; }
+  .sugs-grid { grid-template-columns: 1fr; }
+  .chip.sug { max-width: none; flex-shrink: 1; }
+  .source-card { padding: 10px 10px 10px 12px; gap: 10px; }
+  .source-link { width: 40px; height: 40px; padding: 0; justify-content: center; }
+  .source-link-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .disclaimer { font-size: 0.68rem; }
+  .source-nolink { display: none; }
+}
+
+/* Celular: barra de filtros de la conversación más baja (misma info) */
+@media (max-width: 960px) {
+  .toolbar-mobile { padding: 6px 16px 7px; gap: 4px; }
+  .toolbar-mobile .fchips { gap: 4px 6px; font-size: 0.78rem; }
+  .toolbar-mobile .fchip { padding: 1px 9px; font-size: 0.74rem; }
+  .toolbar-mobile .fchips-change { margin-left: 2px; font-size: 0.78rem; }
+  .toolbar-mobile .fchips-note.fnote { font-size: 0.7rem; line-height: 1.3; }
 }

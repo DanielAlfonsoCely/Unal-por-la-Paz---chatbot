@@ -20,12 +20,14 @@ workflow:
   features:
     file_upload:
       enabled: false
-    opening_statement: Hola. Soy el asistente de investigación de UNAL por la Paz. Respondo con base en tesis, artículos y libros del repositorio de la Universidad Nacional (2011-2021) sobre tierra, memoria histórica, participación política, conflicto y construcción de paz, y cito mis fuentes.
+    opening_statement: ¡Hola! Soy el asistente de investigación de UNAL por la Paz, estoy aquí para asistir tus investigaciones y asesorar los proyectos relacionados con la construcción de paz en Colombia que decidas hacer desde cualquier área del conocimiento.
     suggested_questions:
     - ¿Qué es la Reforma Rural Integral y qué dicen las investigaciones sobre su implementación?
     - ¿Cómo se relaciona la concentración de la tierra con el conflicto armado en Colombia?
     - ¿Qué son las Zonas de Reserva Campesina?
     - ¿Qué dificultades ha tenido la restitución de tierras?
+    - ¿Qué son los PDET y cómo ha avanzado su implementación en los territorios?
+    - ¿Qué dice el Acuerdo Final sobre la participación política de las mujeres y cómo lo han estudiado las investigaciones de la UNAL?
     suggested_questions_after_answer:
       enabled: false
     retriever_resource:

@@ -97,12 +97,16 @@ function SourceGrid({ sources }: { sources: Source[] }) {
           <div className="source-body">
             <p className="source-name">{s.title}</p>
             {s.meta && <p className="source-meta">{s.meta}</p>}
-            {s.url && (
-              <a className="source-link" href={s.url} target="_blank" rel="noopener noreferrer">
-                {s.ref ? 'Ver documento' : 'Ver en el repositorio'} <IconExternal width={13} height={13} />
-              </a>
-            )}
           </div>
+          {s.url ? (
+            <a className="source-link" href={s.url} target="_blank" rel="noopener noreferrer"
+              aria-label={`${s.ref ? 'Ver documento' : 'Ver en el repositorio'}: ${s.title}`}>
+              <span className="source-link-text">{s.ref ? 'Ver documento' : 'Ver en el repositorio'}</span>
+              <IconExternal width={14} height={14} />
+            </a>
+          ) : (
+            s.ref && <span className="source-nolink">Enlace pendiente</span>
+          )}
         </li>
       ))}
     </ol>
@@ -125,9 +129,9 @@ function SourceCards({ sources }: { sources: Source[] }) {
       {refs.length > 0 && (
         <>
           <h3 className={`sources-title${unal.length ? ' sources-title-ref' : ''}`}>
-            <IconBook width={15} height={15} /> Documentos de referencia
+            <IconBook width={15} height={15} /> Documentos de contexto
           </h3>
-          <p className="sources-note">Contexto general: no hacen parte del repositorio de la UNAL.</p>
+          <p className="sources-note">No hacen parte del repositorio de la UNAL.</p>
           <SourceGrid sources={refs} />
         </>
       )}
@@ -225,6 +229,12 @@ function AssistantMessage({ m, onSettled }: { m: ChatMessage; onSettled?: (id: s
           {!writing && full.body && (
             <div className="msg-actions">
               <CopyButton text={answerToClipboard(full)} />
+              {full.sources.some((s) => !s.ref) && (
+                <span className="cite-legend"><span className="cite" aria-hidden>1</span> Repositorio UNAL</span>
+              )}
+              {full.sources.some((s) => s.ref) && (
+                <span className="cite-legend"><span className="cite cite-ref" aria-hidden>A</span> Documento de contexto</span>
+              )}
             </div>
           )}
         </>

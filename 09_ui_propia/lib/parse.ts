@@ -27,7 +27,7 @@ export function parseAnswer(raw: string, streaming = false): ParsedAnswer {
   if (ms) {
     try {
       const arr = JSON.parse(ms[1].trim())
-      if (Array.isArray(arr)) suggestions = arr.map((x) => String(x).trim()).filter(Boolean).slice(0, 3)
+      if (Array.isArray(arr)) suggestions = arr.map((x) => String(x).trim()).filter(Boolean).slice(0, 4)
     } catch {}
     text = text.slice(0, ms.index) + text.slice((ms.index ?? 0) + ms[0].length)
   }

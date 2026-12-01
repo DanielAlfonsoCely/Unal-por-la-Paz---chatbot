@@ -261,14 +261,17 @@ dsl = {
         "conversation_variables": [], "environment_variables": [],
         "features": {
             "file_upload": {"enabled": False},
-            "opening_statement": ("Hola. Soy el asistente de investigación de UNAL por la Paz. Respondo con base en "
-                                  "tesis, artículos y libros del repositorio de la Universidad Nacional (2011-2021) "
-                                  "sobre tierra, memoria histórica, participación política, conflicto y construcción de paz, y cito mis fuentes."),
+            # Saludo de Natalia (30-nov). La UI propia usa el suyo (09_ui_propia/lib/config.ts, BIENVENIDA); este queda igual por consistencia.
+            "opening_statement": ("¡Hola! Soy el asistente de investigación de UNAL por la Paz, estoy aquí para asistir tus "
+                                  "investigaciones y asesorar los proyectos relacionados con la construcción de paz en Colombia "
+                                  "que decidas hacer desde cualquier área del conocimiento."),
             "suggested_questions": [
                 "¿Qué es la Reforma Rural Integral y qué dicen las investigaciones sobre su implementación?",
                 "¿Cómo se relaciona la concentración de la tierra con el conflicto armado en Colombia?",
                 "¿Qué son las Zonas de Reserva Campesina?",
                 "¿Qué dificultades ha tenido la restitución de tierras?",
+                "¿Qué son los PDET y cómo ha avanzado su implementación en los territorios?",
+                "¿Qué dice el Acuerdo Final sobre la participación política de las mujeres y cómo lo han estudiado las investigaciones de la UNAL?",
             ],
             "suggested_questions_after_answer": {"enabled": False},
             "retriever_resource": {"enabled": False},

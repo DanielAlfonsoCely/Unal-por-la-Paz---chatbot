@@ -1,5 +1,6 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import type { Conversation } from '@/lib/types'
 import { IconChat, IconClose, IconPlus, IconTrash } from './icons'
 
@@ -16,6 +17,7 @@ type Props = {
   onDelete: (id: string) => void
   confirmId?: string
   setConfirmId: (id?: string) => void
+  filtros?: ReactNode
 }
 
 function fecha(ts: number) {
@@ -39,6 +41,7 @@ export default function Sidebar(p: Props) {
             <IconClose />
           </button>
         </div>
+        {p.filtros && <div className="side-filtros">{p.filtros}</div>}
         <p className="side-label">Conversaciones</p>
         <nav className="side-list">
           {p.loading && p.conversations.length === 0 && <p className="side-empty">Cargando…</p>}

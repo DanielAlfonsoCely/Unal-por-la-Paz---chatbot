@@ -10,11 +10,9 @@ type Props = {
   onStop: () => void
   streaming: boolean
   disabled: boolean
-  chips: string[]
-  chipsLabel: string
 }
 
-export default function Composer({ value, onChange, onSend, onStop, streaming, disabled, chips, chipsLabel }: Props) {
+export default function Composer({ value, onChange, onSend, onStop, streaming, disabled }: Props) {
   const ref = useRef<HTMLTextAreaElement>(null)
 
   useEffect(() => {
@@ -32,18 +30,6 @@ export default function Composer({ value, onChange, onSend, onStop, streaming, d
 
   return (
     <div className="composer">
-      {chips.length > 0 && !streaming && (
-        <div className="chips" aria-label={chipsLabel}>
-          <span className="chips-label">{chipsLabel}</span>
-          <div className="chips-list">
-            {chips.map((c) => (
-              <button key={c} className="chip" onClick={() => onSend(c)} disabled={disabled}>
-                {c}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
       <div className="input-box">
         <textarea
           ref={ref}

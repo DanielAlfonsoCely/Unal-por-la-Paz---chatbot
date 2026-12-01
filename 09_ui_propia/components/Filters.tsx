@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react'
 import type { InputField } from '@/lib/types'
-import { IconFilter } from './icons'
+import { IconFilter, IconLock } from './icons'
 
 /*
  * Filtros del Chatflow (user_input_form de Dify).
@@ -49,6 +49,9 @@ type SelectProps = {
 function FilterSelect({ label, value, options, placeholder, onChange, compact, extra }: SelectProps) {
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
+  // Si abajo no cabe la lista (p. ej. "Sede" al final de la barra lateral), se abre hacia arriba.
+  const [arriba, setArriba] = useState(false)
+  const [maxH, setMaxH] = useState(280)
   const ref = useRef<HTMLDivElement>(null)
   const listId = useId()
   const items = ['', ...(extra && !extra.disabled ? [extra.value] : []), ...options]
@@ -65,6 +68,15 @@ function FilterSelect({ label, value, options, placeholder, onChange, compact, e
 
   const abrir = () => {
     setActive(Math.max(0, items.indexOf(value)))
+    const r = ref.current?.getBoundingClientRect()
+    if (r) {
+      const abajo = window.innerHeight - r.bottom - 12
+      const encima = r.top - 12
+      const alto = Math.min(280, items.length * 40 + 14)
+      const subir = abajo < alto && encima > abajo
+      setArriba(subir)
+      setMaxH(Math.max(140, Math.min(280, subir ? encima : abajo)))
+    }
     setOpen(true)
   }
   const elegir = (v: string) => {
@@ -101,7 +113,7 @@ function FilterSelect({ label, value, options, placeholder, onChange, compact, e
         <span className={`chev${open ? ' chev-up' : ''}`} aria-hidden>▾</span>
       </button>
       {open && (
-        <ul className="fsel-list" role="listbox" id={listId} aria-label={label}>
+        <ul className={`fsel-list${arriba ? ' fsel-list-up' : ''}`} role="listbox" id={listId} aria-label={label} style={{ maxHeight: maxH }}>
           {items.map((o, i) => (
             <li
               key={o || '__todos'}
@@ -141,12 +153,12 @@ export function FilterPanel({ fields, values, onChange, onClear }: PanelProps) {
     <section className="fpanel" aria-label="Dónde buscar">
       <div className="fpanel-head">
         <span className="fpanel-title"><IconFilter width={15} height={15} /> ¿Dónde buscar?</span>
-        <span className="fpanel-sub">Opcional. Se aplican a toda la conversación.</span>
+        <span className="fpanel-sub">Opcional. Si no eliges nada, busca en todo.</span>
       </div>
       <div className="fpanel-grid">
         {desde && hasta && (
           <div className="fgroup fgroup-period">
-            <span className="fgroup-label">Periodo <span className="fgroup-hint">(incluye ambos años)</span></span>
+            <span className="fgroup-label">Periodo de publicación</span>
             <div className="fperiod">
               <div className="fperiod-item">
                 <span className="fperiod-label">Desde</span>
@@ -164,6 +176,7 @@ export function FilterPanel({ fields, values, onChange, onClear }: PanelProps) {
                   extra={{ value: UNICO, label: values[DESDE] ? `Solo ${values[DESDE]}` : ETIQUETA_UNICO, disabled: !values[DESDE] }} />
               </div>
             </div>
+            <span className="fgroup-note">Año en que se publicó el documento, no el periodo que estudia.</span>
           </div>
         )}
         {resto.map((f) => (
@@ -174,6 +187,7 @@ export function FilterPanel({ fields, values, onChange, onClear }: PanelProps) {
           </div>
         ))}
       </div>
+      <p className="fnote">Estos filtros aplican a toda la conversación. Para cambiarlos se abre una conversación nueva.</p>
       {activos > 0 && (
         <button type="button" className="link-muted fpanel-clear" onClick={onClear}>Quitar filtros</button>
       )}
@@ -219,11 +233,47 @@ export function FilterChips({ fields, values, onChange, disabled }: ChipsProps) 
           <button type="button" className="link-muted fchips-change" onClick={onChange} disabled={disabled}>
             Cambiar filtros
           </button>
-          <span className="fchips-note">
+          <span className="fchips-note fnote">
             Estos filtros aplican a toda la conversación. Para cambiarlos se abre una conversación nueva.
           </span>
         </>
       )}
     </div>
+  )
+}
+
+// ── Filtros de la conversación abierta (barra lateral, solo lectura) ───────────
+export function FilterSummary({ fields, values, onChange, disabled }: ChipsProps) {
+  if (!fields.length) return null
+  const v = filtrosParaEnviar(values)
+  const desde = fields.find((f) => f.variable === DESDE)
+  const hasta = fields.find((f) => f.variable === HASTA)
+  const resto = fields.filter((f) => f !== desde && f !== hasta)
+  const filas: [string, string][] = []
+  if (desde && hasta) {
+    const d = v[DESDE] || '', h = v[HASTA] || ''
+    filas.push(['Periodo de publicación', d && h ? (d === h ? d : `${d} – ${h}`) : d ? `Desde ${d}` : h ? `Hasta ${h}` : 'Todos (2011–2021)'])
+  }
+  resto.forEach((f) => filas.push([etiquetaCorta(f), v[f.variable] || 'Todos']))
+  return (
+    <section className="fpanel fsummary" aria-label="Dónde se está buscando">
+      <div className="fpanel-head">
+        <span className="fpanel-title"><IconFilter width={15} height={15} /> Buscando en</span>
+      </div>
+      <dl className="fsummary-list">
+        {filas.map(([k, val]) => (
+          <div key={k} className="fsummary-row">
+            <dt>{k}</dt>
+            <dd><IconLock width={12} height={12} aria-hidden /> {val}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="fnote">Estos filtros aplican a toda la conversación. Para cambiarlos se abre una conversación nueva.</p>
+      {onChange && (
+        <button type="button" className="link-muted fpanel-clear" onClick={onChange} disabled={disabled}>
+          Nueva conversación con otros filtros
+        </button>
+      )}
+    </section>
   )
 }

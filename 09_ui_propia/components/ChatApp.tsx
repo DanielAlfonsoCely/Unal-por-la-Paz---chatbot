@@ -3,14 +3,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Header from './Header'
 import Sidebar from './Sidebar'
-import { FilterChips, FilterPanel, filtrosParaEnviar, UNICO } from './Filters'
+import { FilterChips, FilterPanel, FilterSummary, filtrosParaEnviar, UNICO } from './Filters'
 import Composer from './Composer'
 import MessageView from './Message'
-import { IconAlert } from './icons'
+import { IconAlert, IconFilter } from './icons'
 import { api, ApiError, streamChat } from '@/lib/client'
 import { getUserId } from '@/lib/user'
 import { parseAnswer } from '@/lib/parse'
-import { AVISO, BIENVENIDA_POR_DEFECTO, MODOS, MOSTRAR_SELECTOR_MODO, VARIABLE_MODO } from '@/lib/config'
+import { AVISO, BIENVENIDA, MODOS, MOSTRAR_SELECTOR_MODO, SUGERIDAS_VISIBLES, VARIABLE_MODO } from '@/lib/config'
 import type { AppParams, ChatMessage, Conversation } from '@/lib/types'
 
 const tmpId = () => `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
@@ -37,6 +37,8 @@ export default function ChatApp() {
   const [confirmId, setConfirmId] = useState<string | undefined>()
   const [settled, setSettled] = useState<Set<string>>(new Set())
   const [banner, setBanner] = useState('')
+  const [compact, setCompact] = useState(false)   // encabezado encogido al bajar
+  const [verTodas, setVerTodas] = useState(false)
 
   const abortRef = useRef<AbortController | null>(null)
   const taskRef = useRef<string | undefined>(undefined)
@@ -90,6 +92,9 @@ export default function ChatApp() {
     if (!el || !inner) return
     const onScroll = () => {
       stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120
+      // con histéresis para que no "tiemble" al cambiar de alto el encabezado
+      if (el.scrollTop > 60) setCompact(true)
+      else if (el.scrollTop < 8) setCompact(false)
     }
     el.addEventListener('scroll', onScroll, { passive: true })
     const ro = new ResizeObserver(() => {
@@ -194,6 +199,8 @@ export default function ChatApp() {
     setInput('')
     setSidebarOpen(false)
     setBanner('')
+    setVerTodas(false)
+    setCompact(false)
   }
 
   const openConversation = async (id: string) => {
@@ -252,13 +259,24 @@ export default function ChatApp() {
     }
     return params?.suggested_questions ?? []
   }, [last, settled, messages, params])
-  const chips = messages.length === 0 ? params?.suggested_questions ?? [] : followUps
-  const chipsLabel = messages.length === 0 ? 'Preguntas sugeridas' : 'Para seguir explorando'
-  const welcome = params?.opening_statement || BIENVENIDA_POR_DEFECTO
+  const iniciales = params?.suggested_questions ?? []
+  const inicialesVisibles = verTodas ? iniciales : iniciales.slice(0, SUGERIDAS_VISIBLES)
+  const enConversacion = messages.length > 0 || !!currentId
+  const desactivado = !user || !!notConfigured || loadingConv
+  const filtrosLaterales = enConversacion ? (
+    <FilterSummary fields={fields} values={convFilters} onChange={() => newConversation(true)} disabled={streaming} />
+  ) : (
+    <FilterPanel
+      fields={fields}
+      values={filters}
+      onChange={(k, v) => setFilters((f) => ({ ...f, [k]: v }))}
+      onClear={() => setFilters({ ...defaultFilters })}
+    />
+  )
 
   return (
     <div className="app">
-      <Header onMenu={() => setSidebarOpen(true)} demo={!!params?.demo} />
+      <Header onMenu={() => setSidebarOpen(true)} demo={!!params?.demo} compact={compact} />
       <div className="body">
         <Sidebar
           open={sidebarOpen}
@@ -273,10 +291,11 @@ export default function ChatApp() {
           onDelete={deleteConversation}
           confirmId={confirmId}
           setConfirmId={setConfirmId}
+          filtros={filtrosLaterales}
         />
         <main className="main">
           {((fields.length > 0 && (messages.length > 0 || !!currentId)) || MOSTRAR_SELECTOR_MODO) && (
-            <div className="toolbar">
+            <div className="toolbar toolbar-mobile">
               {MOSTRAR_SELECTOR_MODO && (
                 <div className="modes" role="radiogroup" aria-label="Modo">
                   {MODOS.map((m) => (
@@ -324,23 +343,49 @@ export default function ChatApp() {
               )}
 
               {messages.length === 0 && !loadingConv && (
-                <div className="welcome">
-                  <p className="welcome-kicker">Asistente de investigación</p>
-                  <p className="welcome-text">{params ? welcome : ' '}</p>
-                  <p className="welcome-hint">Escribe una pregunta o elige una de las sugeridas abajo.</p>
-                  <FilterPanel
-                    fields={fields}
-                    values={filters}
-                    onChange={(k, v) => setFilters((f) => ({ ...f, [k]: v }))}
-                    onClear={() => setFilters({ ...defaultFilters })}
-                  />
-                </div>
+                <>
+                  <div className="welcome">
+                    <p className="welcome-kicker">Asistente de investigación</p>
+                    <p className="welcome-text">{BIENVENIDA}</p>
+                    {fields.length > 0 && (
+                      <button type="button" className="fbtn-mobile" onClick={() => setSidebarOpen(true)}>
+                        <IconFilter width={16} height={16} /> ¿Dónde buscar? <span>Periodo de publicación, tipo y sede</span>
+                      </button>
+                    )}
+                  </div>
+                  {iniciales.length > 0 && (
+                    <section className="sugs" aria-label="Preguntas sugeridas">
+                      <span className="sugs-label">Preguntas sugeridas</span>
+                      <div className="sugs-grid">
+                        {inicialesVisibles.map((q) => (
+                          <button key={q} className="chip sug" onClick={() => send(q)} disabled={desactivado}>{q}</button>
+                        ))}
+                      </div>
+                      {iniciales.length > SUGERIDAS_VISIBLES && (
+                        <button type="button" className="link-muted sugs-more" onClick={() => setVerTodas((x) => !x)}>
+                          {verTodas ? 'Ver menos' : `Ver ${iniciales.length - SUGERIDAS_VISIBLES} preguntas más`}
+                        </button>
+                      )}
+                    </section>
+                  )}
+                </>
               )}
               {loadingConv && <p className="loading-conv">Cargando conversación…</p>}
 
               {messages.map((m) => (
                 <MessageView key={m.id} m={m} onSettled={onSettled} />
               ))}
+
+              {messages.length > 0 && followUps.length > 0 && !streaming && (
+                <section className="sugs sugs-follow" aria-label="Para seguir investigando">
+                  <span className="sugs-label">Para seguir investigando</span>
+                  <div className="sugs-grid">
+                    {followUps.map((q) => (
+                      <button key={q} className="chip sug" onClick={() => send(q)} disabled={desactivado}>{q}</button>
+                    ))}
+                  </div>
+                </section>
+              )}
 
               {banner && (
                 <div className="banner banner-error" role="alert">
@@ -359,9 +404,7 @@ export default function ChatApp() {
               onSend={send}
               onStop={stop}
               streaming={streaming}
-              disabled={!user || !!notConfigured || loadingConv}
-              chips={chips}
-              chipsLabel={chipsLabel}
+              disabled={desactivado}
             />
             <p className="disclaimer">{AVISO}</p>
           </div>

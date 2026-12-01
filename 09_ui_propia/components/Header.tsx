@@ -4,10 +4,10 @@ import { useState } from 'react'
 import { LOGO_SRC, SUBTITULO, TITULO } from '@/lib/config'
 import { IconMenu } from './icons'
 
-export default function Header({ onMenu, demo }: { onMenu: () => void; demo: boolean }) {
+export default function Header({ onMenu, demo, compact }: { onMenu: () => void; demo: boolean; compact?: boolean }) {
   const [logoOk, setLogoOk] = useState(true)
   return (
-    <header className="hdr">
+    <header className={`hdr${compact ? ' hdr-compact' : ''}`}>
       <div className="hdr-top">
         <button className="hdr-menu" onClick={onMenu} aria-label="Abrir historial de conversaciones">
           <IconMenu width={18} height={18} />

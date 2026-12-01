@@ -16,8 +16,16 @@ export const SUBTITULO = 'Consulta la producción académica de la Universidad N
 export const LOGO_SRC = '/logo-unal.png'
 
 /** Aviso del pie de página. */
-export const AVISO =
-  'Prototipo en pruebas. Las respuestas se basan solo en documentos del repositorio de la UNAL y pueden contener errores; verifica en las fuentes.'
+export const AVISO = 'Prototipo en pruebas: puede contener errores. Verifica en las fuentes.'
+
+/** Nombre del asistente en el saludo (por definir con Natalia/Daniela). */
+export const NOMBRE_ASISTENTE = 'el asistente de investigación de UNAL por la Paz'
+
+/** Saludo de la bienvenida (texto de Natalia, 30-nov). La UI lo usa siempre, aunque Dify traiga otro. */
+export const BIENVENIDA = `¡Hola! Soy ${NOMBRE_ASISTENTE}, estoy aquí para asistir tus investigaciones y asesorar los proyectos relacionados con la construcción de paz en Colombia que decidas hacer desde cualquier área del conocimiento.`
+
+/** Cuántas preguntas sugeridas se ven en la bienvenida antes de "Ver más". */
+export const SUGERIDAS_VISIBLES = 4
 
 /** Mensaje de bienvenida si Dify no trae `opening_statement`. */
 export const BIENVENIDA_POR_DEFECTO =
