@@ -834,6 +834,13 @@ workflow:
                   lista = []
               por_n = {str(f["n"]): f for f in lista}   # "1", "2"... (UNAL) y "A", "B" (contexto general)
 
+              # 1-dic: a veces gemma inventa citas que no existen ([21], [23], [34]...). Se quitan las que no corresponden a
+              # ninguna fuente; en un grupo [1, 21] queda solo [1].
+              def _validas(mt):
+                  ks = [x.strip() for x in mt.group(1).split(",") if x.strip() in por_n]
+                  return f" [{', '.join(ks)}]" if ks else ""
+              texto = re.sub(r"\s*\[((?:\d+|[A-H])(?:\s*,\s*(?:\d+|[A-H]))*)\](?!\()", _validas, texto)
+
               citados = []
               for c in re.finditer(r"\[((?:\d+|[A-H])(?:\s*,\s*(?:\d+|[A-H]))*)\]", texto):
                   for x in c.group(1).split(","):
