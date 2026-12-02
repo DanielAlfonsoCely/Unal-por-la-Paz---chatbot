@@ -1,5 +1,5 @@
-# Tercera copia de la UI apuntando al Chatflow v3 ("Preparar pregunta"), al lado de la v1 (3000) y la v2 (3001).
-# Solo para probar en el Nodo 10 (http://localhost:3002, o desde la laptop con un túnel SSH); sin link público.
+# Tercera copia de la UI apuntando al Chatflow v3 ("Preparar pregunta"), al lado de la v1 (3000), la v2 (3001) y la UI vieja de comparación (3002).
+# Solo para probar en el Nodo 10 (http://localhost:3003, o desde la laptop con un túnel SSH); sin link público.
 # Uso en el Nodo 10:  docker compose -f docker-compose.v3.yml -p unal-paz-ui-v3 up -d --build
 # .env.v3.local (en .gitignore): DIFY_APP_KEY=app-... (clave de la app v3), DEMO_MODE=false, MARCAR_SUGERIDAS=true
 services:
@@ -9,7 +9,7 @@ services:
     container_name: unal-paz-ui-v3
     restart: unless-stopped
     ports:
-      - "3002:3000"
+      - "3003:3000"
     env_file:
       - .env.v3.local
     environment:
