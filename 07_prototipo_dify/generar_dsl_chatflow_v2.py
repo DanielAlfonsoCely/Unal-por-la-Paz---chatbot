@@ -4,8 +4,11 @@ Se importa como app NUEVA (la v1 queda de respaldo): Studio → Crear app → Im
 El código de los nodos Code sale de nodos_codigo_chatflow_v2.py; el prompt y el modelo, de generar_dsl_chatflow.py
 (v1), para que los dos chatflows respondan igual.
 
-Flujo:
-  Inicio → Preparar filtros → ¿Qué filtros? ─tipo y sede→ Buscar (año + tipo + sede) ─┐
+Flujo (1-dic: antes de todo, "Preparar pregunta" (LLM corto, memoria de 2 turnos) decide si la pregunta es del
+tema y la reescribe con el historial; "Leer pregunta" (Code 3) la separa; fuera del tema o saludo → respuesta fija.
+Las búsquedas usan la pregunta reescrita, leer.consulta; el LLM final sigue viendo la pregunta original):
+  Inicio → Preparar pregunta → Leer pregunta → ¿Es del tema? ─no/saludo→ Respuesta fuera del tema (fija)
+                                                           └sí→ Preparar filtros → ¿Qué filtros? ─tipo y sede→ Buscar (año + tipo + sede) ─┐
                                              ├solo tipo──→ Buscar (año + tipo) ────────┤
                                              ├solo sede──→ Buscar (año + sede) ────────┤
                                              └ninguno────→ Buscar (solo año) ──────────┴→ Unir ─┐
@@ -33,7 +36,7 @@ AQUI = Path(__file__).parent
 
 # --- código de los nodos (orden: Code 0, Code 1, Code 2)
 partes = (AQUI / "nodos_codigo_chatflow_v2.py").read_text(encoding="utf-8").split("def main(")
-CODE0, CODE1, CODE2 = ["def main(" + p.split("# =====")[0].rstrip() + "\n" for p in partes[1:4]]
+CODE0, CODE1, CODE2, CODE3 = ["def main(" + p.split("# =====")[0].rstrip() + "\n" for p in partes[1:5]]
 
 # --- prompt y modelo de la v1 (sin ejecutar ese script, que escribe el .yml de la v1)
 v1 = ast.parse((AQUI / "generar_dsl_chatflow.py").read_text(encoding="utf-8"))
@@ -97,9 +100,44 @@ REGLA_9 = (
     "presentes un documento de contexto como parte del repositorio de la UNAL. Si dice \"(Ninguno para esta pregunta.)\", ignóralo.")
 PROMPT = PROMPT.replace("\n\nFILTROS QUE ELIGIÓ", "\n" + REGLA_9 + "\n\nFILTROS QUE ELIGIÓ", 1)
 assert REGLA_9 in PROMPT
+# 1-dic: regla de alcance (segunda barrera; la primera es el nodo "Preparar pregunta"). Caso real: una tesis que
+# mezclaba las leyes de Newton con la guerra y gemma terminó explicando las leyes de Newton.
+_R9_FIN = 'Si dice "(Ninguno para esta pregunta.)", ignóralo.'
+assert _R9_FIN in PROMPT
+PROMPT = PROMPT.replace(_R9_FIN, _R9_FIN + (
+    "\n10. Alcance: solo ayudas con la cuestión agraria y la tierra, la memoria histórica y colectiva, la participación "
+    "política, el conflicto armado y la construcción de paz en Colombia. Si un documento toca otro tema (física, "
+    "programación, medicina, cocina...), cuenta solo lo que el documento dice sobre su relación con esos temas; no "
+    "expliques ese otro tema con tu propio conocimiento. Si la pregunta no tiene que ver con esos temas, responde en "
+    "una o dos frases que solo puedes ayudar con ellos, sin números entre corchetes."), 1)
 PROMPT = PROMPT.rstrip() + ("\n\nCONTEXTO GENERAL (no hace parte del repositorio de la UNAL; documentos de referencia como el "
                             "Acuerdo Final o informes de la Comisión de la Verdad y del Centro Nacional de Memoria "
                             "Histórica):\n{{#code_contexto.contexto_ref#}}\n")
+
+# 1-dic: nodo "Preparar pregunta" (LLM corto, primero del flujo): decide si la pregunta es del tema y la reescribe
+# con el historial para que la búsqueda entienda "¿y en el Cauca?". Memoria corta para que sea rápido.
+MEMORIA_PREP = 2
+PROMPT_PREP = (
+    'Eres el filtro de entrada del asistente de investigación "UNAL por la Paz". El asistente consulta la producción '
+    'académica de la Universidad Nacional de Colombia sobre la cuestión agraria y la tierra, la memoria histórica y '
+    'colectiva, la participación política, el conflicto armado, las víctimas y la construcción de paz en Colombia '
+    '(incluye el Acuerdo Final, la JEP, los PDET, las drogas ilícitas, la restitución de tierras, etc.).\n\n'
+    'Con el ÚLTIMO mensaje del usuario haz dos cosas:\n'
+    '1. TEMA:\n'
+    '   - SI: es sobre esos temas; o relaciona cualquier disciplina o asunto con ellos (por ejemplo la economía, la '
+    'salud, la física o el arte en relación con el conflicto, la paz, la memoria o la tierra); o sigue la conversación '
+    'anterior ("¿y en el Cauca?", "explícame más", "¿qué autores hay?").\n'
+    '   - SALUDO: es solo un saludo, un agradecimiento o una pregunta sobre qué puede hacer el asistente.\n'
+    '   - NO: es de otro tema sin relación con los anteriores (recetas, programación, ciencias, tareas, deportes, '
+    'chistes, asuntos personales...).\n'
+    '   Ante la duda, SI.\n'
+    '2. CONSULTA: reescribe el último mensaje como una pregunta completa que se entienda sola, usando la conversación '
+    'anterior solo para resolver referencias (lugares, temas o autores de los que se venía hablando). No respondas, no '
+    'agregues temas nuevos. Si ya se entiende solo, cópialo igual.\n\n'
+    'Responde SOLO con estas dos líneas, sin nada más:\n'
+    'TEMA: SI\n'
+    'CONSULTA: <pregunta>')
+MODELO_PREP = {**MODELO, "completion_params": {"temperature": 0.0}}
 
 ANIOS = [str(a) for a in range(2011, 2022)]
 TIPOS = ["Tesis de maestría", "Tesis de doctorado", "Trabajo de grado de pregrado", "Libros y capítulos",
@@ -151,7 +189,7 @@ def buscar(nodo_id, titulo, con_tipo, con_sede):
         cond.append(condicion(nodo_id, "sede", "contains", "sede_clave"))
     return {
         "type": "knowledge-retrieval", "title": titulo,
-        "dataset_ids": [DATASET_ID_CIFRADO], "query_variable_selector": ["sys", "query"], "retrieval_mode": "multiple",
+        "dataset_ids": [DATASET_ID_CIFRADO], "query_variable_selector": ["leer", "consulta"], "retrieval_mode": "multiple",
         "metadata_filtering_mode": "manual",
         "metadata_filtering_conditions": {"logical_operator": "and", "conditions": cond},
         "multiple_retrieval_config": {
@@ -168,7 +206,7 @@ def buscar_contexto():
     La base se elige a mano tras importar (su id cifrado no lo tenemos)."""
     return {
         "type": "knowledge-retrieval", "title": "Buscar contexto general",
-        "dataset_ids": [], "query_variable_selector": ["sys", "query"], "retrieval_mode": "multiple",
+        "dataset_ids": [], "query_variable_selector": ["leer", "consulta"], "retrieval_mode": "multiple",
         "metadata_filtering_mode": "disabled",
         "multiple_retrieval_config": {
             "top_k": TOP_K_CONTEXTO, "score_threshold": SCORE_UMBRAL, "reranking_enable": False,
@@ -197,7 +235,21 @@ nodos = [
     nodo("inicio", 0, 300, {"type": "start", "title": "Inicio", "variables": [
         select("anio_desde", "Desde el año (incluido)", ANIOS), select("anio_hasta", "Hasta el año (incluido)", ANIOS),
         select("tipo", "Tipo de documento", TIPOS), select("sede", "Sede", SEDES)]}),
-    nodo("prep", 300, 300, {
+    nodo("llm_prep", 300, 300, {
+        "type": "llm", "title": "Preparar pregunta", "model": MODELO_PREP, "variables": [],
+        "context": {"enabled": False, "variable_selector": []}, "vision": {"enabled": False},
+        "prompt_template": [{"id": "prep-paz-v1", "role": "system", "text": PROMPT_PREP}],
+        "memory": {"query_prompt_template": "{{#sys.query#}}", "role_prefix": {"user": "", "assistant": ""},
+                   "window": {"enabled": True, "size": MEMORIA_PREP}}}),
+    nodo("leer", 600, 300, {
+        "type": "code", "title": "Leer pregunta", "code_language": "python3", "code": CODE3,
+        "variables": [{"variable": "texto", "value_selector": ["llm_prep", "text"], "value_type": "string"},
+                      {"variable": "pregunta", "value_selector": ["sys", "query"], "value_type": "string"}],
+        "outputs": {"tema": s(0), "consulta": s(0), "aviso": s(0)}}),
+    nodo("si_tema", 900, 300, si("si_tema", "¿Es del tema?", ["leer", "tema"], "string", "is", "si")),
+    nodo("respuesta_fuera", 1200, 600, {"type": "answer", "title": "Respuesta fuera del tema",
+                                        "answer": "{{#leer.aviso#}}", "variables": []}),
+    nodo("prep", 1200, 300, {
         "type": "code", "title": "Preparar filtros", "code_language": "python3", "code": CODE0,
         "variables": [{"variable": "anio_desde", "value_selector": ["inicio", "anio_desde"], "value_type": "string"},
                       {"variable": "anio_hasta", "value_selector": ["inicio", "anio_hasta"], "value_type": "string"},
@@ -244,8 +296,17 @@ nodos = [
     nodo("respuesta", 2700, 200, {"type": "answer", "title": "Respuesta", "answer": "{{#code_fuentes.final#}}",
                                   "variables": []}),
 ]
+_NUEVOS = {"inicio", "llm_prep", "leer", "si_tema", "respuesta_fuera", "prep"}
+for _n in nodos:
+    if _n["id"] not in _NUEVOS:
+        _n["position"]["x"] += 900
+        _n["positionAbsolute"]["x"] += 900
 aristas = [
-    arista("inicio", "start", "prep", "code"),
+    arista("inicio", "start", "llm_prep", "llm"),
+    arista("llm_prep", "llm", "leer", "code"),
+    arista("leer", "code", "si_tema", "if-else"),
+    arista("si_tema", "if-else", "prep", "code", "true"),
+    arista("si_tema", "if-else", "respuesta_fuera", "answer", "false"),
     arista("prep", "code", "si_filtros", "if-else"),
     arista("prep", "code", "buscar_contexto", "knowledge-retrieval"),
     arista("buscar_contexto", "knowledge-retrieval", "code_contexto", "code"),
@@ -307,7 +368,7 @@ for n in nodos:
     if "code" in n["data"]:
         n["data"]["code"] = Bloque(n["data"]["code"])
     if n["data"]["type"] == "llm":
-        n["data"]["prompt_template"][0]["text"] = Bloque(PROMPT)
+        n["data"]["prompt_template"][0]["text"] = Bloque(PROMPT if n["id"] == "llm" else PROMPT_PREP)
 (AQUI / "chatflow_paz_v2.yml").write_text(yaml.dump(dsl, allow_unicode=True, sort_keys=False, width=1000),
                                           encoding="utf-8")
 print("Listo: chatflow_paz_v2.yml")

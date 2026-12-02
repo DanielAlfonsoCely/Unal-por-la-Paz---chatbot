@@ -106,13 +106,178 @@ workflow:
           - Presencia Nacional (Amazonía, Caribe, Orinoquía)
           - Nivel nacional (colecciones sin sede)
           max_length: 80
-    - id: prep
+    - id: llm_prep
       type: custom
       position:
         x: 300
         y: 300
       positionAbsolute:
         x: 300
+        y: 300
+      sourcePosition: right
+      targetPosition: left
+      width: 244
+      height: 90
+      data:
+        desc: ''
+        selected: false
+        type: llm
+        title: Preparar pregunta
+        model:
+          provider: langgenius/ollama/ollama
+          name: gemma4:31b-it-qat
+          mode: chat
+          completion_params:
+            temperature: 0.0
+        variables: []
+        context:
+          enabled: false
+          variable_selector: []
+        vision:
+          enabled: false
+        prompt_template:
+        - id: prep-paz-v1
+          role: system
+          text: |-
+            Eres el filtro de entrada del asistente de investigación "UNAL por la Paz". El asistente consulta la producción académica de la Universidad Nacional de Colombia sobre la cuestión agraria y la tierra, la memoria histórica y colectiva, la participación política, el conflicto armado, las víctimas y la construcción de paz en Colombia (incluye el Acuerdo Final, la JEP, los PDET, las drogas ilícitas, la restitución de tierras, etc.).
+
+            Con el ÚLTIMO mensaje del usuario haz dos cosas:
+            1. TEMA:
+               - SI: es sobre esos temas; o relaciona cualquier disciplina o asunto con ellos (por ejemplo la economía, la salud, la física o el arte en relación con el conflicto, la paz, la memoria o la tierra); o sigue la conversación anterior ("¿y en el Cauca?", "explícame más", "¿qué autores hay?").
+               - SALUDO: es solo un saludo, un agradecimiento o una pregunta sobre qué puede hacer el asistente.
+               - NO: es de otro tema sin relación con los anteriores (recetas, programación, ciencias, tareas, deportes, chistes, asuntos personales...).
+               Ante la duda, SI.
+            2. CONSULTA: reescribe el último mensaje como una pregunta completa que se entienda sola, usando la conversación anterior solo para resolver referencias (lugares, temas o autores de los que se venía hablando). No respondas, no agregues temas nuevos. Si ya se entiende solo, cópialo igual.
+
+            Responde SOLO con estas dos líneas, sin nada más:
+            TEMA: SI
+            CONSULTA: <pregunta>
+        memory:
+          query_prompt_template: '{{#sys.query#}}'
+          role_prefix:
+            user: ''
+            assistant: ''
+          window:
+            enabled: true
+            size: 2
+    - id: leer
+      type: custom
+      position:
+        x: 600
+        y: 300
+      positionAbsolute:
+        x: 600
+        y: 300
+      sourcePosition: right
+      targetPosition: left
+      width: 244
+      height: 90
+      data:
+        desc: ''
+        selected: false
+        type: code
+        title: Leer pregunta
+        code_language: python3
+        code: |
+          def main(texto: str, pregunta: str) -> dict:
+              import re
+
+              t = re.sub(r"<think>.*?</think>", "", texto or "", flags=re.S)
+              m_tema = re.search(r"TEMA\s*:\s*\**\s*([A-ZÁÉÍÓÚa-záéíóú]+)", t)
+              m_cons = re.search(r"CONSULTA\s*:\s*(.+)", t)
+              v = (m_tema.group(1) if m_tema else "SI").strip().upper()
+              tema = "no" if v == "NO" else ("saludo" if v.startswith("SALUDO") else "si")
+              consulta = (m_cons.group(1).strip().strip('"*').strip() if m_cons else "") or (pregunta or "")
+
+              temas = ("la cuestión agraria y la tierra, la memoria histórica y colectiva, la participación política "
+                       "y la construcción de paz en Colombia")
+              ejemplos = ("Por ejemplo: «¿Qué dificultades ha tenido la restitución de tierras?» o «¿Cómo se ha estudiado "
+                          "la participación política de las mujeres en los procesos de paz?»")
+              if tema == "saludo":
+                  aviso = (f"¡Hola! Soy el asistente de investigación de UNAL por la Paz. Puedo ayudarte a consultar la "
+                           f"producción académica de la Universidad Nacional sobre {temas}. {ejemplos}")
+              elif tema == "no":
+                  aviso = (f"Esa pregunta está fuera de lo que puedo responder. Estoy hecho para consultar la producción "
+                           f"académica de la Universidad Nacional sobre {temas}. {ejemplos}")
+              else:
+                  aviso = ""
+              return {"tema": tema, "consulta": consulta, "aviso": aviso}
+        variables:
+        - variable: texto
+          value_selector:
+          - llm_prep
+          - text
+          value_type: string
+        - variable: pregunta
+          value_selector:
+          - sys
+          - query
+          value_type: string
+        outputs:
+          tema:
+            type: string
+            children: null
+          consulta:
+            type: string
+            children: null
+          aviso:
+            type: string
+            children: null
+    - id: si_tema
+      type: custom
+      position:
+        x: 900
+        y: 300
+      positionAbsolute:
+        x: 900
+        y: 300
+      sourcePosition: right
+      targetPosition: left
+      width: 244
+      height: 90
+      data:
+        desc: ''
+        selected: false
+        type: if-else
+        title: ¿Es del tema?
+        cases:
+        - id: 'true'
+          case_id: 'true'
+          logical_operator: and
+          conditions:
+          - id: si_tema-c1
+            varType: string
+            variable_selector:
+            - leer
+            - tema
+            comparison_operator: is
+            value: si
+    - id: respuesta_fuera
+      type: custom
+      position:
+        x: 1200
+        y: 600
+      positionAbsolute:
+        x: 1200
+        y: 600
+      sourcePosition: right
+      targetPosition: left
+      width: 244
+      height: 90
+      data:
+        desc: ''
+        selected: false
+        type: answer
+        title: Respuesta fuera del tema
+        answer: '{{#leer.aviso#}}'
+        variables: []
+    - id: prep
+      type: custom
+      position:
+        x: 1200
+        y: 300
+      positionAbsolute:
+        x: 1200
         y: 300
       sourcePosition: right
       targetPosition: left
@@ -207,10 +372,10 @@ workflow:
     - id: si_filtros
       type: custom
       position:
-        x: 600
+        x: 1500
         y: 300
       positionAbsolute:
-        x: 600
+        x: 1500
         y: 300
       sourcePosition: right
       targetPosition: left
@@ -265,10 +430,10 @@ workflow:
     - id: buscar_ambos
       type: custom
       position:
-        x: 900
+        x: 1800
         y: 0
       positionAbsolute:
-        x: 900
+        x: 1800
         y: 0
       sourcePosition: right
       targetPosition: left
@@ -282,8 +447,8 @@ workflow:
         dataset_ids:
         - VtLgqGpgNotDSjoCb+JzFkx/76yVgRvzWT/bTNqidWRWVJuZMsXr3pzW7aP7xuih
         query_variable_selector:
-        - sys
-        - query
+        - leer
+        - consulta
         retrieval_mode: multiple
         metadata_filtering_mode: manual
         metadata_filtering_conditions:
@@ -328,10 +493,10 @@ workflow:
     - id: buscar_tipo
       type: custom
       position:
-        x: 900
+        x: 1800
         y: 200
       positionAbsolute:
-        x: 900
+        x: 1800
         y: 200
       sourcePosition: right
       targetPosition: left
@@ -345,8 +510,8 @@ workflow:
         dataset_ids:
         - VtLgqGpgNotDSjoCb+JzFkx/76yVgRvzWT/bTNqidWRWVJuZMsXr3pzW7aP7xuih
         query_variable_selector:
-        - sys
-        - query
+        - leer
+        - consulta
         retrieval_mode: multiple
         metadata_filtering_mode: manual
         metadata_filtering_conditions:
@@ -386,10 +551,10 @@ workflow:
     - id: buscar_sede
       type: custom
       position:
-        x: 900
+        x: 1800
         y: 400
       positionAbsolute:
-        x: 900
+        x: 1800
         y: 400
       sourcePosition: right
       targetPosition: left
@@ -403,8 +568,8 @@ workflow:
         dataset_ids:
         - VtLgqGpgNotDSjoCb+JzFkx/76yVgRvzWT/bTNqidWRWVJuZMsXr3pzW7aP7xuih
         query_variable_selector:
-        - sys
-        - query
+        - leer
+        - consulta
         retrieval_mode: multiple
         metadata_filtering_mode: manual
         metadata_filtering_conditions:
@@ -444,10 +609,10 @@ workflow:
     - id: buscar_todo
       type: custom
       position:
-        x: 900
+        x: 1800
         y: 600
       positionAbsolute:
-        x: 900
+        x: 1800
         y: 600
       sourcePosition: right
       targetPosition: left
@@ -461,8 +626,8 @@ workflow:
         dataset_ids:
         - VtLgqGpgNotDSjoCb+JzFkx/76yVgRvzWT/bTNqidWRWVJuZMsXr3pzW7aP7xuih
         query_variable_selector:
-        - sys
-        - query
+        - leer
+        - consulta
         retrieval_mode: multiple
         metadata_filtering_mode: manual
         metadata_filtering_conditions:
@@ -497,10 +662,10 @@ workflow:
     - id: buscar_contexto
       type: custom
       position:
-        x: 900
+        x: 1800
         y: 800
       positionAbsolute:
-        x: 900
+        x: 1800
         y: 800
       sourcePosition: right
       targetPosition: left
@@ -513,8 +678,8 @@ workflow:
         title: Buscar contexto general
         dataset_ids: []
         query_variable_selector:
-        - sys
-        - query
+        - leer
+        - consulta
         retrieval_mode: multiple
         metadata_filtering_mode: disabled
         multiple_retrieval_config:
@@ -536,10 +701,10 @@ workflow:
     - id: unir
       type: custom
       position:
-        x: 1200
+        x: 2100
         y: 300
       positionAbsolute:
-        x: 1200
+        x: 2100
         y: 300
       sourcePosition: right
       targetPosition: left
@@ -563,10 +728,10 @@ workflow:
     - id: code_contexto
       type: custom
       position:
-        x: 1500
+        x: 2400
         y: 300
       positionAbsolute:
-        x: 1500
+        x: 2400
         y: 300
       sourcePosition: right
       targetPosition: left
@@ -684,10 +849,10 @@ workflow:
     - id: si_vacio
       type: custom
       position:
-        x: 1800
+        x: 2700
         y: 300
       positionAbsolute:
-        x: 1800
+        x: 2700
         y: 300
       sourcePosition: right
       targetPosition: left
@@ -713,10 +878,10 @@ workflow:
     - id: respuesta_vacia
       type: custom
       position:
-        x: 2100
+        x: 3000
         y: 500
       positionAbsolute:
-        x: 2100
+        x: 3000
         y: 500
       sourcePosition: right
       targetPosition: left
@@ -732,10 +897,10 @@ workflow:
     - id: llm
       type: custom
       position:
-        x: 2100
+        x: 3000
         y: 200
       positionAbsolute:
-        x: 2100
+        x: 3000
         y: 200
       sourcePosition: right
       targetPosition: left
@@ -777,6 +942,7 @@ workflow:
             7. Responde en el idioma de la pregunta.
             8. Al final, en una línea aparte, escribe exactamente "SUGERENCIAS:" seguido de 3 preguntas separadas por " | ". Deben ser preguntas de investigación para seguir explorando el tema, no de comprensión de un texto: relaciones entre conceptos, comparaciones entre regiones, periodos, actores o enfoques, causas y consecuencias, tensiones o debates, y vacíos que vale la pena explorar. Varía el tipo de pregunta. No nombres autores ni títulos, ni digas "el autor" o "el documento"; usa en cambio los conceptos, lugares, actores y periodos concretos que aparecen en los DOCUMENTOS (por ejemplo "¿Qué tensiones hay entre la reparación integral de las víctimas y las amnistías de la JEP?" o "¿Cómo se relacionan las Zonas de Reserva Campesina con la memoria de los conflictos por la tierra?"), para que al preguntarlas se encuentren documentos del repositorio. No uses números de documento ([1], [2]...). Si no encontraste información, sugiere 3 formas más concretas de preguntar sobre el tema del proyecto.
             9. El CONTEXTO GENERAL ([A], [B]) sirve para definir conceptos y dar el marco: qué dice el Acuerdo Final, definiciones, hechos generales del conflicto. Cítalo con su letra, así: [A]. La evidencia principal debe venir de los DOCUMENTOS de la UNAL [n]: úsalo para explicar, no para reemplazarlos. Si solo el contexto general responde, dilo ("Los documentos de la UNAL encontrados no tratan esto directamente; según el Acuerdo Final [A]..."). Nunca presentes un documento de contexto como parte del repositorio de la UNAL. Si dice "(Ninguno para esta pregunta.)", ignóralo.
+            10. Alcance: solo ayudas con la cuestión agraria y la tierra, la memoria histórica y colectiva, la participación política, el conflicto armado y la construcción de paz en Colombia. Si un documento toca otro tema (física, programación, medicina, cocina...), cuenta solo lo que el documento dice sobre su relación con esos temas; no expliques ese otro tema con tu propio conocimiento. Si la pregunta no tiene que ver con esos temas, responde en una o dos frases que solo puedes ayudar con ellos, sin números entre corchetes.
 
             FILTROS QUE ELIGIÓ EL USUARIO (los DOCUMENTOS de la UNAL ya vienen filtrados así; el contexto general no se filtra; si está vacío, no hay filtros): {{#prep.resumen#}}
             Si hay filtros, tenlos en cuenta al responder (por ejemplo "en los documentos de 2015 a 2018...") y, si no encuentras la respuesta, aclara que la búsqueda estuvo limitada por esos filtros.
@@ -797,10 +963,10 @@ workflow:
     - id: code_fuentes
       type: custom
       position:
-        x: 2400
+        x: 3300
         y: 200
       positionAbsolute:
-        x: 2400
+        x: 3300
         y: 200
       sourcePosition: right
       targetPosition: left
@@ -891,10 +1057,10 @@ workflow:
     - id: respuesta
       type: custom
       position:
-        x: 2700
+        x: 3600
         y: 200
       positionAbsolute:
-        x: 2700
+        x: 3600
         y: 200
       sourcePosition: right
       targetPosition: left
@@ -908,10 +1074,10 @@ workflow:
         answer: '{{#code_fuentes.final#}}'
         variables: []
     edges:
-    - id: inicio-source-prep-target
+    - id: inicio-source-llm_prep-target
       source: inicio
       sourceHandle: source
-      target: prep
+      target: llm_prep
       targetHandle: target
       type: custom
       zIndex: 0
@@ -919,7 +1085,55 @@ workflow:
         isInIteration: false
         isInLoop: false
         sourceType: start
+        targetType: llm
+    - id: llm_prep-source-leer-target
+      source: llm_prep
+      sourceHandle: source
+      target: leer
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: llm
         targetType: code
+    - id: leer-source-si_tema-target
+      source: leer
+      sourceHandle: source
+      target: si_tema
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: code
+        targetType: if-else
+    - id: si_tema-true-prep-target
+      source: si_tema
+      sourceHandle: 'true'
+      target: prep
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: if-else
+        targetType: code
+    - id: si_tema-false-respuesta_fuera-target
+      source: si_tema
+      sourceHandle: 'false'
+      target: respuesta_fuera
+      targetHandle: target
+      type: custom
+      zIndex: 0
+      data:
+        isInIteration: false
+        isInLoop: false
+        sourceType: if-else
+        targetType: answer
     - id: prep-source-si_filtros-target
       source: prep
       sourceHandle: source
