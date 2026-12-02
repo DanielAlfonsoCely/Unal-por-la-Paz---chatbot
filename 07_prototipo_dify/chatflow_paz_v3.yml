@@ -357,9 +357,9 @@ workflow:
         title: Pregunta para buscar
         output_type: string
         variables:
-        - - marca
-          - consulta
         - - leer
+          - consulta
+        - - marca
           - consulta
     - id: prep
       type: custom

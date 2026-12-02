@@ -261,7 +261,9 @@ nodos = [
                                         "answer": "{{#leer.aviso#}}", "variables": []}),
     nodo("unir_consulta", 1800, 300, {"type": "variable-aggregator", "title": "Pregunta para buscar",
                                       "output_type": "string",
-                                      "variables": [["marca", "consulta"], ["leer", "consulta"]]}),
+                                      # el agregador devuelve la PRIMERA variable con valor y "marca" corre
+                                      # siempre: "leer" va primero (si no corrió, cae a la de "marca")
+                                      "variables": [["leer", "consulta"], ["marca", "consulta"]]}),
     nodo("prep", 2100, 300, {
         "type": "code", "title": "Preparar filtros", "code_language": "python3", "code": CODE0,
         "variables": [{"variable": "anio_desde", "value_selector": ["inicio", "anio_desde"], "value_type": "string"},
