@@ -206,11 +206,11 @@ workflow:
         - id: prep-paz-v1
           role: system
           text: |-
-            Eres el filtro de entrada del asistente de investigación "UNAL por la Paz". El asistente consulta la producción académica de la Universidad Nacional de Colombia sobre la cuestión agraria y la tierra, la memoria histórica y colectiva, la participación política, el conflicto armado, las víctimas y la construcción de paz en Colombia (incluye el Acuerdo Final, la JEP, los PDET, las drogas ilícitas, la restitución de tierras, etc.).
+            Eres el filtro de entrada del asistente de investigación "UNAL por la Paz". El asistente apoya investigaciones y proyectos sobre la construcción de paz en Colombia, desde cualquier área del conocimiento, con la producción académica de la Universidad Nacional: el conflicto armado y sus causas, las víctimas, el Acuerdo Final y su implementación (JEP, PDET, reforma rural, drogas ilícitas, participación política...), la tierra, la memoria histórica y colectiva, y temas relacionados.
 
             Con el ÚLTIMO mensaje del usuario haz dos cosas:
             1. TEMA:
-               - SI: es sobre esos temas; o relaciona cualquier disciplina o asunto con ellos (por ejemplo la economía, la salud, la física o el arte en relación con el conflicto, la paz, la memoria o la tierra); o sigue la conversación anterior ("¿y en el Cauca?", "explícame más", "¿qué autores hay?").
+               - SI: es sobre la paz o esos temas; o relaciona cualquier disciplina o asunto con ellos (por ejemplo la economía, la salud, la física o el arte en relación con el conflicto, la paz, la memoria o la tierra); o sigue la conversación anterior ("¿y en el Cauca?", "explícame más", "¿qué autores hay?").
                - SALUDO: es solo un saludo, un agradecimiento o una pregunta sobre qué puede hacer el asistente.
                - NO: es de otro tema sin relación con los anteriores (recetas, programación, ciencias, tareas, deportes, chistes, asuntos personales...).
                Ante la duda, SI.
@@ -256,16 +256,16 @@ workflow:
               tema = "no" if v == "NO" else ("saludo" if v.startswith("SALUDO") else "si")
               consulta = (m_cons.group(1).strip().strip('"*').strip() if m_cons else "") or (pregunta or "")
 
-              temas = ("la cuestión agraria y la tierra, la memoria histórica y colectiva, la participación política "
-                       "y la construcción de paz en Colombia")
-              ejemplos = ("Por ejemplo: «¿Qué dificultades ha tenido la restitución de tierras?» o «¿Cómo se ha estudiado "
-                          "la participación política de las mujeres en los procesos de paz?»")
+              # 2-dic: textos a partir del saludo de Natalia (el propósito es la paz; los temas del corpus irán cambiando).
+              # La UI muestra debajo las preguntas sugeridas.
+              quien = ("Soy el asistente de investigación de UNAL por la Paz, estoy aquí para asistir tus investigaciones y "
+                       "asesorar los proyectos relacionados con la construcción de paz en Colombia que decidas hacer desde "
+                       "cualquier área del conocimiento.")
               if tema == "saludo":
-                  aviso = (f"¡Hola! Soy el asistente de investigación de UNAL por la Paz. Puedo ayudarte a consultar la "
-                           f"producción académica de la Universidad Nacional sobre {temas}. {ejemplos}")
+                  aviso = f"¡Hola! {quien} Puedes empezar con alguna de las preguntas sugeridas."
               elif tema == "no":
-                  aviso = (f"Esa pregunta está fuera de lo que puedo responder. Estoy hecho para consultar la producción "
-                           f"académica de la Universidad Nacional sobre {temas}. {ejemplos}")
+                  aviso = (f"Esa pregunta está fuera de lo que puedo ayudarte. {quien} Puedes contarme qué quieres investigar "
+                           f"o empezar con alguna de las preguntas sugeridas.")
               else:
                   aviso = ""
               return {"tema": tema, "consulta": consulta, "aviso": aviso}
@@ -1032,7 +1032,7 @@ workflow:
             7. Responde en el idioma de la pregunta.
             8. Al final, en una línea aparte, escribe exactamente "SUGERENCIAS:" seguido de 3 preguntas separadas por " | ". Deben ser preguntas de investigación para seguir explorando el tema, no de comprensión de un texto: relaciones entre conceptos, comparaciones entre regiones, periodos, actores o enfoques, causas y consecuencias, tensiones o debates, y vacíos que vale la pena explorar. Varía el tipo de pregunta. No nombres autores ni títulos, ni digas "el autor" o "el documento"; usa en cambio los conceptos, lugares, actores y periodos concretos que aparecen en los DOCUMENTOS (por ejemplo "¿Qué tensiones hay entre la reparación integral de las víctimas y las amnistías de la JEP?" o "¿Cómo se relacionan las Zonas de Reserva Campesina con la memoria de los conflictos por la tierra?"), para que al preguntarlas se encuentren documentos del repositorio. No uses números de documento ([1], [2]...). Si no encontraste información, sugiere 3 formas más concretas de preguntar sobre el tema del proyecto.
             9. El CONTEXTO GENERAL ([A], [B]) sirve para definir conceptos y dar el marco: qué dice el Acuerdo Final, definiciones, hechos generales del conflicto. Cítalo con su letra, así: [A]. La evidencia principal debe venir de los DOCUMENTOS de la UNAL [n]: úsalo para explicar, no para reemplazarlos. Si solo el contexto general responde, dilo ("Los documentos de la UNAL encontrados no tratan esto directamente; según el Acuerdo Final [A]..."). Nunca presentes un documento de contexto como parte del repositorio de la UNAL. Si dice "(Ninguno para esta pregunta.)", ignóralo.
-            10. Alcance: solo ayudas con la cuestión agraria y la tierra, la memoria histórica y colectiva, la participación política, el conflicto armado y la construcción de paz en Colombia. Si un documento toca otro tema (física, programación, medicina, cocina...), cuenta solo lo que el documento dice sobre su relación con esos temas; no expliques ese otro tema con tu propio conocimiento. Si la pregunta no tiene que ver con esos temas, responde en una o dos frases que solo puedes ayudar con ellos, sin números entre corchetes.
+            10. Alcance: ayudas con investigaciones y proyectos sobre la construcción de paz en Colombia y lo relacionado con ella (conflicto armado, víctimas, Acuerdo Final, tierra, memoria, participación política...). Si un documento toca otro tema (física, programación, medicina, cocina...), cuenta solo lo que el documento dice sobre su relación con la paz o el conflicto; no expliques ese otro tema con tu propio conocimiento. Si la pregunta no tiene que ver con esto, responde en una o dos frases que solo puedes ayudar con investigaciones sobre la construcción de paz, sin números entre corchetes.
 
             FILTROS QUE ELIGIÓ EL USUARIO (los DOCUMENTOS de la UNAL ya vienen filtrados así; el contexto general no se filtra; si está vacío, no hay filtros): {{#prep.resumen#}}
             Si hay filtros, tenlos en cuenta al responder (por ejemplo "en los documentos de 2015 a 2018...") y, si no encuentras la respuesta, aclara que la búsqueda estuvo limitada por esos filtros.

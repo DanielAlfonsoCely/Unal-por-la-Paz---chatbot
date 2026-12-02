@@ -239,16 +239,16 @@ def main(texto: str, pregunta: str) -> dict:
     tema = "no" if v == "NO" else ("saludo" if v.startswith("SALUDO") else "si")
     consulta = (m_cons.group(1).strip().strip('"*').strip() if m_cons else "") or (pregunta or "")
 
-    temas = ("la cuestión agraria y la tierra, la memoria histórica y colectiva, la participación política "
-             "y la construcción de paz en Colombia")
-    ejemplos = ("Por ejemplo: «¿Qué dificultades ha tenido la restitución de tierras?» o «¿Cómo se ha estudiado "
-                "la participación política de las mujeres en los procesos de paz?»")
+    # 2-dic: textos a partir del saludo de Natalia (el propósito es la paz; los temas del corpus irán cambiando).
+    # La UI muestra debajo las preguntas sugeridas.
+    quien = ("Soy el asistente de investigación de UNAL por la Paz, estoy aquí para asistir tus investigaciones y "
+             "asesorar los proyectos relacionados con la construcción de paz en Colombia que decidas hacer desde "
+             "cualquier área del conocimiento.")
     if tema == "saludo":
-        aviso = (f"¡Hola! Soy el asistente de investigación de UNAL por la Paz. Puedo ayudarte a consultar la "
-                 f"producción académica de la Universidad Nacional sobre {temas}. {ejemplos}")
+        aviso = f"¡Hola! {quien} Puedes empezar con alguna de las preguntas sugeridas."
     elif tema == "no":
-        aviso = (f"Esa pregunta está fuera de lo que puedo responder. Estoy hecho para consultar la producción "
-                 f"académica de la Universidad Nacional sobre {temas}. {ejemplos}")
+        aviso = (f"Esa pregunta está fuera de lo que puedo ayudarte. {quien} Puedes contarme qué quieres investigar "
+                 f"o empezar con alguna de las preguntas sugeridas.")
     else:
         aviso = ""
     return {"tema": tema, "consulta": consulta, "aviso": aviso}

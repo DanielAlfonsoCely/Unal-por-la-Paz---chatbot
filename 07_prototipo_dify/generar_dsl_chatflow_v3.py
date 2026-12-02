@@ -108,11 +108,12 @@ assert REGLA_9 in PROMPT
 _R9_FIN = 'Si dice "(Ninguno para esta pregunta.)", ignóralo.'
 assert _R9_FIN in PROMPT
 PROMPT = PROMPT.replace(_R9_FIN, _R9_FIN + (
-    "\n10. Alcance: solo ayudas con la cuestión agraria y la tierra, la memoria histórica y colectiva, la participación "
-    "política, el conflicto armado y la construcción de paz en Colombia. Si un documento toca otro tema (física, "
-    "programación, medicina, cocina...), cuenta solo lo que el documento dice sobre su relación con esos temas; no "
-    "expliques ese otro tema con tu propio conocimiento. Si la pregunta no tiene que ver con esos temas, responde en "
-    "una o dos frases que solo puedes ayudar con ellos, sin números entre corchetes."), 1)
+    "\n10. Alcance: ayudas con investigaciones y proyectos sobre la construcción de paz en Colombia y lo relacionado "
+    "con ella (conflicto armado, víctimas, Acuerdo Final, tierra, memoria, participación política...). Si un documento "
+    "toca otro tema (física, programación, medicina, cocina...), cuenta solo lo que el documento dice sobre su relación "
+    "con la paz o el conflicto; no expliques ese otro tema con tu propio conocimiento. Si la pregunta no tiene que ver "
+    "con esto, responde en una o dos frases que solo puedes ayudar con investigaciones sobre la construcción de paz, "
+    "sin números entre corchetes."), 1)
 PROMPT = PROMPT.rstrip() + ("\n\nCONTEXTO GENERAL (no hace parte del repositorio de la UNAL; documentos de referencia como el "
                             "Acuerdo Final o informes de la Comisión de la Verdad y del Centro Nacional de Memoria "
                             "Histórica):\n{{#code_contexto.contexto_ref#}}\n")
@@ -121,14 +122,15 @@ PROMPT = PROMPT.rstrip() + ("\n\nCONTEXTO GENERAL (no hace parte del repositorio
 # con el historial para que la búsqueda entienda "¿y en el Cauca?". Memoria corta para que sea rápido.
 MEMORIA_PREP = 2
 PROMPT_PREP = (
-    'Eres el filtro de entrada del asistente de investigación "UNAL por la Paz". El asistente consulta la producción '
-    'académica de la Universidad Nacional de Colombia sobre la cuestión agraria y la tierra, la memoria histórica y '
-    'colectiva, la participación política, el conflicto armado, las víctimas y la construcción de paz en Colombia '
-    '(incluye el Acuerdo Final, la JEP, los PDET, las drogas ilícitas, la restitución de tierras, etc.).\n\n'
+    'Eres el filtro de entrada del asistente de investigación "UNAL por la Paz". El asistente apoya investigaciones '
+    'y proyectos sobre la construcción de paz en Colombia, desde cualquier área del conocimiento, con la producción '
+    'académica de la Universidad Nacional: el conflicto armado y sus causas, las víctimas, el Acuerdo Final y su '
+    'implementación (JEP, PDET, reforma rural, drogas ilícitas, participación política...), la tierra, la memoria '
+    'histórica y colectiva, y temas relacionados.\n\n'
     'Con el ÚLTIMO mensaje del usuario haz dos cosas:\n'
     '1. TEMA:\n'
-    '   - SI: es sobre esos temas; o relaciona cualquier disciplina o asunto con ellos (por ejemplo la economía, la '
-    'salud, la física o el arte en relación con el conflicto, la paz, la memoria o la tierra); o sigue la conversación '
+    '   - SI: es sobre la paz o esos temas; o relaciona cualquier disciplina o asunto con ellos (por ejemplo la '
+    'economía, la salud, la física o el arte en relación con el conflicto, la paz, la memoria o la tierra); o sigue la conversación '
     'anterior ("¿y en el Cauca?", "explícame más", "¿qué autores hay?").\n'
     '   - SALUDO: es solo un saludo, un agradecimiento o una pregunta sobre qué puede hacer el asistente.\n'
     '   - NO: es de otro tema sin relación con los anteriores (recetas, programación, ciencias, tareas, deportes, '
