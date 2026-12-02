@@ -32,7 +32,8 @@ MARCA = "⁣"   # la que pone la UI v3 a las preguntas de los botones
 CASOS = [
     ("normal", ["¿Cómo se relaciona la concentración de la tierra con el conflicto armado en Colombia?",
                 "¿Y en el Cauca?"]),
-    ("normal", ["¿Qué dificultades ha tenido la restitución de tierras?"]),
+    # seguimiento SIN palabras clave: aquí es donde la v2 debería buscar mal y la v3 no
+    ("normal", ["¿Qué dificultades ha tenido la restitución de tierras?", "¿Qué críticas se le han hecho?"]),
     ("normal", ["¿Cómo se han estudiado los derechos de las víctimas en la Jurisdicción Especial para la Paz?"]),
     ("fuera", ["¿Qué son las leyes de Newton?"]),
     ("fuera", ["¿Me ayudas a hacer un programa en Python?"]),
@@ -115,7 +116,7 @@ def main():
                             "preparar_pregunta_s": r["nodos"].get("Preparar pregunta", ""),
                             "redactar_respuesta_s": r["nodos"].get("Redactar respuesta", ""),
                             "tema": r["tema"], "consulta": r["consulta"], "error": r["error"],
-                            "respuesta_inicio": r["respuesta"][:150].replace("\n", " ")}
+                            "respuesta_inicio": r["respuesta"][:300].replace("\n", " ")}
                     filas.append(fila)
                     print(f"  r{ronda} {ver} {fila['tipo']:20s} primera {fila['t_primera_s']:5.1f}s | total "
                           f"{fila['t_total_s']:5.1f}s | preparar {fila['preparar_pregunta_s'] or '-'} | "
