@@ -247,7 +247,7 @@ def main(texto: str, pregunta: str) -> dict:
     if tema == "saludo":
         aviso = f"¡Hola! {quien} Puedes empezar con alguna de las preguntas sugeridas."
     elif tema == "no":
-        aviso = (f"Esa pregunta está fuera de lo que puedo ayudarte. {quien} Puedes contarme qué quieres investigar "
+        aviso = (f"Con esa pregunta no puedo ayudarte. {quien} Puedes contarme qué quieres investigar "
                  f"o empezar con alguna de las preguntas sugeridas.")
     else:
         aviso = ""
