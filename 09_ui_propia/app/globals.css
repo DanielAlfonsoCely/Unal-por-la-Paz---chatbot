@@ -411,6 +411,11 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 .sugs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .chip.sug { border-radius: 10px; padding: 9px 13px; font-size: 0.86rem; }
 .sugs-more { margin-top: 8px; }
+.sugs-toggle { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 2px 4px; cursor: pointer; font-family: inherit; border-radius: 6px; }
+.sugs-toggle:hover { color: var(--verde-oscuro); }
+.sugs-toggle:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.sugs-chevron { transition: transform 0.2s ease; }
+.sugs-chevron.cerrado { transform: rotate(-90deg); }
 
 /* Fuentes en filas horizontales, botón a la derecha */
 .sources-grid { grid-template-columns: 1fr; gap: 8px; }

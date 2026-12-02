@@ -6,7 +6,7 @@ import Sidebar from './Sidebar'
 import { FilterChips, FilterPanel, FilterSummary, filtrosParaEnviar, UNICO } from './Filters'
 import Composer from './Composer'
 import MessageView from './Message'
-import { IconAlert, IconFilter } from './icons'
+import { IconAlert, IconChevron, IconFilter } from './icons'
 import { api, ApiError, streamChat } from '@/lib/client'
 import { getUserId } from '@/lib/user'
 import { parseAnswer } from '@/lib/parse'
@@ -39,6 +39,15 @@ export default function ChatApp() {
   const [banner, setBanner] = useState('')
   const [compact, setCompact] = useState(false)   // encabezado encogido al bajar
   const [verTodas, setVerTodas] = useState(false)
+  // "Para seguir investigando" plegable (2-dic); se recuerda en este navegador
+  const [sugsOcultas, setSugsOcultas] = useState(false)
+  useEffect(() => {
+    try { setSugsOcultas(localStorage.getItem('paz-sugerencias-ocultas') === '1') } catch {}
+  }, [])
+  const alternarSugs = () => setSugsOcultas((x) => {
+    try { localStorage.setItem('paz-sugerencias-ocultas', x ? '0' : '1') } catch {}
+    return !x
+  })
 
   const abortRef = useRef<AbortController | null>(null)
   const taskRef = useRef<string | undefined>(undefined)
@@ -379,12 +388,19 @@ export default function ChatApp() {
 
               {messages.length > 0 && followUps.length > 0 && !streaming && (
                 <section className="sugs sugs-follow" aria-label="Para seguir investigando">
-                  <span className="sugs-label">Para seguir investigando</span>
-                  <div className="sugs-grid">
-                    {followUps.map((q) => (
-                      <button key={q} className="chip sug" onClick={() => send(q, true)} disabled={desactivado}>{q}</button>
-                    ))}
-                  </div>
+                  <button type="button" className="sugs-label sugs-toggle" onClick={alternarSugs}
+                    aria-expanded={!sugsOcultas} aria-controls="sugs-follow-grid"
+                    title={sugsOcultas ? 'Mostrar preguntas' : 'Ocultar preguntas'}>
+                    Para seguir investigando
+                    <IconChevron width={14} height={14} className={`sugs-chevron${sugsOcultas ? ' cerrado' : ''}`} />
+                  </button>
+                  {!sugsOcultas && (
+                    <div className="sugs-grid" id="sugs-follow-grid">
+                      {followUps.map((q) => (
+                        <button key={q} className="chip sug" onClick={() => send(q, true)} disabled={desactivado}>{q}</button>
+                      ))}
+                    </div>
+                  )}
                 </section>
               )}
 
