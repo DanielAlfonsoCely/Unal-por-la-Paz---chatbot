@@ -116,7 +116,8 @@ export default function ChatApp() {
 
   // ── enviar ─────────────────────────────────────────────────
   const send = useCallback(
-    async (text: string) => {
+    async (text: string, sugerida = false) => {
+      // sugerida: viene de un botón (bienvenida o "Para seguir investigando"); la v3 se salta "Preparar pregunta"
       const query = text.trim()
       if (!query || streaming || !user) return
       setBanner('')
@@ -145,7 +146,7 @@ export default function ChatApp() {
       let error: string | undefined
       try {
         await streamChat(
-          { query, conversation_id: convRef.current, inputs, user },
+          { query, conversation_id: convRef.current, inputs, user, sugerida },
           {
             onIds: ({ conversation_id, task_id }) => {
               if (task_id) taskRef.current = task_id
@@ -215,7 +216,7 @@ export default function ChatApp() {
       const data = await api.messages(user, id)
       const ms: ChatMessage[] = []
       data.forEach((d) => {
-        ms.push({ id: `${d.id}-q`, role: 'user', content: d.query })
+        ms.push({ id: `${d.id}-q`, role: 'user', content: d.query.replace(/\u2063/g, '') })
         ms.push({ id: d.id, role: 'assistant', content: d.answer || '' })
       })
       stickRef.current = true
@@ -358,7 +359,7 @@ export default function ChatApp() {
                       <span className="sugs-label">Preguntas sugeridas</span>
                       <div className="sugs-grid">
                         {inicialesVisibles.map((q) => (
-                          <button key={q} className="chip sug" onClick={() => send(q)} disabled={desactivado}>{q}</button>
+                          <button key={q} className="chip sug" onClick={() => send(q, true)} disabled={desactivado}>{q}</button>
                         ))}
                       </div>
                       {iniciales.length > SUGERIDAS_VISIBLES && (
@@ -381,7 +382,7 @@ export default function ChatApp() {
                   <span className="sugs-label">Para seguir investigando</span>
                   <div className="sugs-grid">
                     {followUps.map((q) => (
-                      <button key={q} className="chip sug" onClick={() => send(q)} disabled={desactivado}>{q}</button>
+                      <button key={q} className="chip sug" onClick={() => send(q, true)} disabled={desactivado}>{q}</button>
                     ))}
                   </div>
                 </section>

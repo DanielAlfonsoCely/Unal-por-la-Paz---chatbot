@@ -220,35 +220,3 @@ def main(respuesta: str, fuentes: str) -> dict:
     if sugerencias and citados:
         final += "\n\n<!--sugerencias:" + json.dumps(sugerencias, ensure_ascii=False) + "-->"
     return {"final": final}
-
-
-# =====================================================================
-# CODE 3 — leer_pregunta (1-dic). Va después del LLM "Preparar pregunta" (el primero del flujo).
-# Entradas: texto (string) ← salida del LLM "Preparar pregunta";  pregunta (string) ← sys.query
-# Salidas:  tema ("si" | "no" | "saludo"), consulta (string: la pregunta reescrita con el historial, para buscar),
-#           aviso (string: respuesta fija cuando tema no es "si")
-# Si el LLM no respeta el formato, se sigue como antes: tema "si" y se busca con la pregunta original.
-# =====================================================================
-def main(texto: str, pregunta: str) -> dict:
-    import re
-
-    t = re.sub(r"<think>.*?</think>", "", texto or "", flags=re.S)
-    m_tema = re.search(r"TEMA\s*:\s*\**\s*([A-ZÁÉÍÓÚa-záéíóú]+)", t)
-    m_cons = re.search(r"CONSULTA\s*:\s*(.+)", t)
-    v = (m_tema.group(1) if m_tema else "SI").strip().upper()
-    tema = "no" if v == "NO" else ("saludo" if v.startswith("SALUDO") else "si")
-    consulta = (m_cons.group(1).strip().strip('"*').strip() if m_cons else "") or (pregunta or "")
-
-    temas = ("la cuestión agraria y la tierra, la memoria histórica y colectiva, la participación política "
-             "y la construcción de paz en Colombia")
-    ejemplos = ("Por ejemplo: «¿Qué dificultades ha tenido la restitución de tierras?» o «¿Cómo se ha estudiado "
-                "la participación política de las mujeres en los procesos de paz?»")
-    if tema == "saludo":
-        aviso = (f"¡Hola! Soy el asistente de investigación de UNAL por la Paz. Puedo ayudarte a consultar la "
-                 f"producción académica de la Universidad Nacional sobre {temas}. {ejemplos}")
-    elif tema == "no":
-        aviso = (f"Esa pregunta está fuera de lo que puedo responder. Estoy hecho para consultar la producción "
-                 f"académica de la Universidad Nacional sobre {temas}. {ejemplos}")
-    else:
-        aviso = ""
-    return {"tema": tema, "consulta": consulta, "aviso": aviso}

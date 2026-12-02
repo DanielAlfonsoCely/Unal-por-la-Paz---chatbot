@@ -66,7 +66,7 @@ export type StreamHandlers = {
  * Resuelve cuando termina; lanza ApiError si hay un error.
  */
 export async function streamChat(
-  payload: { query: string; conversation_id?: string; inputs: Record<string, unknown>; user: string },
+  payload: { query: string; conversation_id?: string; inputs: Record<string, unknown>; user: string; sugerida?: boolean },
   handlers: StreamHandlers,
   signal: AbortSignal,
 ): Promise<void> {

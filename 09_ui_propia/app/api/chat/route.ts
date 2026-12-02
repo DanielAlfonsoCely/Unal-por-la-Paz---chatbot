@@ -10,7 +10,7 @@ export const runtime = 'nodejs'
 const UPSTREAM_TIMEOUT_MS = 240_000
 
 export async function POST(req: NextRequest) {
-  let body: { query?: unknown; conversation_id?: unknown; inputs?: unknown; user?: unknown }
+  let body: { query?: unknown; conversation_id?: unknown; inputs?: unknown; user?: unknown; sugerida?: unknown }
   try {
     body = await req.json()
   } catch {
@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
   }
   const user = cleanUser(body.user)
   if (!user) return badUser()
-  const query = typeof body.query === 'string' ? body.query.trim() : ''
+  let query = typeof body.query === 'string' ? body.query.replace(/\u2063/g, '').trim() : ''
   if (!query) return errorJson(400, 'Escribe una pregunta.')
   if (query.length > 4000) return errorJson(400, 'La pregunta es demasiado larga (máximo 4000 caracteres).')
   const conversation_id = typeof body.conversation_id === 'string' && body.conversation_id ? body.conversation_id : undefined
@@ -28,6 +28,12 @@ export async function POST(req: NextRequest) {
       if (typeof v === 'string' && v.trim() !== '') inputs[k] = v.trim()
       else if (typeof v === 'number' && Number.isFinite(v)) inputs[k] = v
     }
+  }
+
+  // v3 (2-dic): las preguntas de los botones llevan una marca invisible (U+2063) al inicio para que el Chatflow
+  // se salte "Preparar pregunta". Solo si MARCAR_SUGERIDAS=true (.env.v3.local); la v1 y la v2 no la reciben.
+  if (body.sugerida === true && (process.env.MARCAR_SUGERIDAS || '').trim().toLowerCase() === 'true') {
+    query = '\u2063' + query
   }
 
   if (isDemo()) return demoChatStream({ query, user, conversation_id, signal: req.signal })
