@@ -6,7 +6,7 @@ import remarkGfm from 'remark-gfm'
 import { answerToClipboard, linkCitations, parseAnswer } from '@/lib/parse'
 import type { ChatMessage, Source } from '@/lib/types'
 import { AVISO_DEMORA_MS } from '@/lib/config'
-import { IconAlert, IconBook, IconCheck, IconCopy, IconExternal } from './icons'
+import { IconAlert, IconBook, IconCheck, IconChevron, IconCopy, IconExternal } from './icons'
 
 /**
  * Revela el texto palabra por palabra aunque llegue en bloques grandes
@@ -113,26 +113,44 @@ function SourceGrid({ sources }: { sources: Source[] }) {
   )
 }
 
+// Título de sección plegable (2-dic): la flecha gira; plegado muestra cuántas hay. Cada respuesta abre desplegada.
+function SourcesToggle({ label, n, open, onToggle, extra = '' }: {
+  label: string; n: number; open: boolean; onToggle: () => void; extra?: string
+}) {
+  return (
+    <h3 className={`sources-title${extra}`}>
+      <button type="button" className="sources-toggle" onClick={onToggle} aria-expanded={open}
+        title={open ? 'Ocultar' : 'Mostrar'}>
+        <IconBook width={15} height={15} /> {label}{!open && <span className="sources-count"> · {n}</span>}
+        <IconChevron width={14} height={14} className={`sugs-chevron${open ? '' : ' cerrado'}`} />
+      </button>
+    </h3>
+  )
+}
+
 function SourceCards({ sources }: { sources: Source[] }) {
   const unal = sources.filter((s) => !s.ref)
   const refs = sources.filter((s) => s.ref)
+  const [verUnal, setVerUnal] = useState(true)
+  const [verRefs, setVerRefs] = useState(true)
   return (
     <section className="sources" aria-label="Fuentes">
       {unal.length > 0 && (
         <>
-          <h3 className="sources-title">
-            <IconBook width={15} height={15} /> Fuentes
-          </h3>
-          <SourceGrid sources={unal} />
+          <SourcesToggle label="Fuentes" n={unal.length} open={verUnal} onToggle={() => setVerUnal((x) => !x)} />
+          {verUnal && <SourceGrid sources={unal} />}
         </>
       )}
       {refs.length > 0 && (
         <>
-          <h3 className={`sources-title${unal.length ? ' sources-title-ref' : ''}`}>
-            <IconBook width={15} height={15} /> Documentos de contexto
-          </h3>
-          <p className="sources-note">No hacen parte del repositorio de la UNAL.</p>
-          <SourceGrid sources={refs} />
+          <SourcesToggle label="Documentos de contexto" n={refs.length} open={verRefs}
+            onToggle={() => setVerRefs((x) => !x)} extra={unal.length ? ' sources-title-ref' : ''} />
+          {verRefs && (
+            <>
+              <p className="sources-note">No hacen parte del repositorio de la UNAL.</p>
+              <SourceGrid sources={refs} />
+            </>
+          )}
         </>
       )}
     </section>

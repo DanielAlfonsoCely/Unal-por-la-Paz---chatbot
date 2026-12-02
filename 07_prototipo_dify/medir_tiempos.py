@@ -11,7 +11,8 @@ Claves: DIFY_APP_KEY de 09_ui_propia/.env.v2.local y .env.v3.local (no se muestr
 Uso (en el Nodo 10, venv activado, desde 07_prototipo_dify; nadie usando el chat mientras corre):
   python medir_tiempos.py --rondas 1     # prueba corta (~10 min)
   python medir_tiempos.py --rondas 2     # para comparar en serio
-Salida: datos/tiempos_v2_v3.csv y un resumen en pantalla (medianas por tipo de pregunta y versión).
+Salida: datos/tiempos_v2_v3.csv, datos/respuestas_v2_v3.jsonl (respuestas completas con sus fuentes, para comparar
+la calidad v2 vs v3) y un resumen en pantalla (medianas por tipo de pregunta y versión).
 """
 import argparse
 import csv
@@ -26,6 +27,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 UI = os.path.join(AQUI, "..", "09_ui_propia")
 API = os.environ.get("DIFY_API", "http://localhost/v1").rstrip("/")
 SALIDA = os.path.join(AQUI, "datos", "tiempos_v2_v3.csv")
+RESPUESTAS = os.path.join(AQUI, "datos", "respuestas_v2_v3.jsonl")   # respuestas completas, para comparar calidad
 MARCA = "⁣"   # la que pone la UI v3 a las preguntas de los botones
 
 # (tipo, [preguntas de una misma conversación]); "sugerida" = como si viniera de un botón
@@ -34,7 +36,10 @@ CASOS = [
                 "¿Y en el Cauca?"]),
     # seguimiento SIN palabras clave: aquí es donde la v2 debería buscar mal y la v3 no
     ("normal", ["¿Qué dificultades ha tenido la restitución de tierras?", "¿Qué críticas se le han hecho?"]),
-    ("normal", ["¿Cómo se han estudiado los derechos de las víctimas en la Jurisdicción Especial para la Paz?"]),
+    ("normal", ["¿Cómo se han estudiado los derechos de las víctimas en la Jurisdicción Especial para la Paz?",
+                "¿Y qué dicen sobre las mujeres?"]),
+    ("normal", ["¿Qué papel han tenido las Zonas de Reserva Campesina en la defensa del territorio?",
+                "¿Y qué pasó con ellas después del Acuerdo de 2016?"]),
     ("fuera", ["¿Qué son las leyes de Newton?"]),
     ("fuera", ["¿Me ayudas a hacer un programa en Python?"]),
     ("saludo", ["Hola"]),
@@ -100,7 +105,7 @@ def main():
     print("Calentando (carga gemma en la GPU; no cuenta)...", flush=True)
     preguntar(keys["v2"], "¿Qué es la Reforma Rural Integral?")
 
-    filas = []
+    filas, completas = [], []
     for ronda in range(1, args.rondas + 1):
         for i, (tipo, preguntas) in enumerate(CASOS):
             orden = ["v2", "v3"] if (i + ronda) % 2 else ["v3", "v2"]      # alterna quién va primero
@@ -118,6 +123,9 @@ def main():
                             "tema": r["tema"], "consulta": r["consulta"], "error": r["error"],
                             "respuesta_inicio": r["respuesta"][:300].replace("\n", " ")}
                     filas.append(fila)
+                    completas.append({**{k: fila[k] for k in ("ronda", "version", "tipo", "pregunta", "tema",
+                                                               "consulta", "t_total_s")},
+                                      "respuesta": r["respuesta"]})
                     print(f"  r{ronda} {ver} {fila['tipo']:20s} primera {fila['t_primera_s']:5.1f}s | total "
                           f"{fila['t_total_s']:5.1f}s | preparar {fila['preparar_pregunta_s'] or '-'} | "
                           f"{fila['tema'] or ''} {('→ ' + fila['consulta'][:60]) if fila['consulta'] else ''} "
@@ -127,6 +135,10 @@ def main():
         w = csv.DictWriter(f, fieldnames=list(filas[0].keys()))
         w.writeheader()
         w.writerows(filas)
+
+    with open(RESPUESTAS, "w", encoding="utf-8") as f:
+        for c in completas:
+            f.write(json.dumps(c, ensure_ascii=False) + "\n")
 
     print("\nMedianas (segundos): tipo | v2 primera/total | v3 primera/total")
     for tipo in dict.fromkeys(f["tipo"] for f in filas):
@@ -141,7 +153,7 @@ def main():
     if prep:
         print(f"\n'Preparar pregunta' en la v3: mediana {statistics.median(prep):.1f}s (mín {min(prep):.1f}, "
               f"máx {max(prep):.1f}) en {len(prep)} preguntas")
-    print(f"Detalle: {SALIDA}")
+    print(f"Detalle: {SALIDA} | respuestas completas: {RESPUESTAS}")
 
 
 if __name__ == "__main__":

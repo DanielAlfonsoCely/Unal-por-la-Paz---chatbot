@@ -248,6 +248,9 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 }
 .source-n-ref { background: var(--gris-oscuro); }
 .sources-title-ref { margin-top: 18px; }
+.sources-toggle { display: inline-flex; align-items: center; gap: 7px; background: none; border: 0; padding: 2px 4px; margin-left: -4px; cursor: pointer; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; border-radius: 6px; }
+.sources-toggle:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.sources-count { font-weight: 600; }
 .sources-note { margin: -6px 0 12px; font-size: 0.8rem; color: var(--gris-oscuro); }
 .md .cite.cite-ref { color: var(--gris-oscuro); background: var(--blanco); border-color: var(--gris-claro); }
 .md .cite.cite-ref { cursor: pointer; }
