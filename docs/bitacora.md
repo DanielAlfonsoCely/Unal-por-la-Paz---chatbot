@@ -239,4 +239,9 @@ Registro de lo que se ha hecho, en orden. Cada vez que se haga un commit con alg
 - Correo de Natalia (1-dic, "Links documentos de contexto - Chatbot"): links de los 19 documentos de contexto. Van en la columna `link` de `12_base_contexto/manifiesto_contexto.csv` (→ metadato `link_repositorio`; la UI pasa de "Enlace pendiente" a "Ver documento").
 - Tomo 7 de la Biblioteca del Proceso de Paz (mecanismos e instancias de participación, 301 págs.) agregado a `documentos/` como `Tomo 7 - mecanismos de participación.pdf` y al manifiesto (prioridad 3).
 - `subir_contexto.py --actualizar-meta`: actualización parcial de la metadata de lo ya subido (sin re-subir). En el Nodo 10: subir el Tomo 7 (reanudable, solo sube lo que falta) y luego `--actualizar-meta` para los links.
-- Ojo: el PDF del Tomo 5 es la Parte uno; el link de Natalia es de la Parte 2 (bapp.com.co). Pendiente pedirle el de la Parte 1.
+- Tomo 5: Natalia confirmó que el PDF es la Parte 2 (aunque la portada diga Parte uno), así que el link de bapp.com.co está bien. El de *Rutas y retos* (Aluna) es temporal: el libro solo está en físico.
+
+## 1 dic 2026 (noche) — Regla 8 nueva: sugerencias investigativas
+
+- Feedback de Natalia/Daniela: las sugerencias ancladas a autor/documento parecían de comprensión lectora. Regla 8 nueva (publicada en la UI de Dify y replicada en `generar_dsl_chatflow_v2.py` → `chatflow_paz_v2.yml`): 3 preguntas de investigación (relaciones entre conceptos, comparaciones entre regiones/periodos/actores/enfoques, causas y consecuencias, tensiones, vacíos), sin autores, títulos ni "el autor/el documento", pero con los conceptos, lugares, actores y periodos concretos de los documentos para que al hacer clic la búsqueda siga encontrando documentos. Se queda en 3 (Code 2 corta en 3; la UI acepta 4 si se quiere después).
+- Prueba (JEP y víctimas): salieron preguntas como "¿Cómo se tensiona el derecho a la reparación integral con las amnistías generales en la ley 1820 de 2016?". La [A] ya muestra "Ver documento".

@@ -42,7 +42,8 @@ const = {t.id: ast.literal_eval(n.value) for n in v1.body if isinstance(n, ast.A
 PROMPT, MODELO = const["PROMPT"], const["MODELO"]
 # Regla 8 (sugerencias) de la v2, 29-nov: preguntas para profundizar pero ANCLADAS a su documento (autor, caso,
 # lugar), para que al hacer clic la búsqueda nueva vuelva a encontrar ese documento y el chat sí pueda responder.
-REGLA_8 = (
+# Ya no se usa (solo referencia).
+REGLA_8_ANCLADA_29NOV = (
     '8. Al final, en una línea aparte, escribe exactamente "SUGERENCIAS:" seguido de 3 preguntas separadas por " | ". '
     'Deben invitar a profundizar (por qué, qué implicó, qué tensiones, diferencias o consecuencias aparecen...) y salir '
     'de lo que dicen los DOCUMENTOS de abajo. Cada pregunta debe nombrar el autor, el caso, el lugar o el tema concreto '
@@ -50,13 +51,23 @@ REGLA_8 = (
     'herramienta de ordenamiento territorial en Cabrera?"), para que al preguntarla se encuentre ese mismo documento. '
     'No uses números de documento ([1], [2]...). Si no encontraste información, sugiere 3 formas más concretas de '
     'preguntar sobre el tema del proyecto.')
-# 1-dic: a Natalia/Daniela no les gustó (parecen preguntas de comprensión lectora; quieren preguntas investigativas):
-# se vuelve a la regla 8 de la v1. REGLA_8 queda solo como referencia.
-USAR_REGLA_8_ANCLADA = False
-if USAR_REGLA_8_ANCLADA:
-    _i = PROMPT.index("8. Al final")
-    _j = PROMPT.index("tema del proyecto.", _i) + len("tema del proyecto.")
-    PROMPT = PROMPT[:_i] + REGLA_8 + PROMPT[_j:]
+# 1-dic: a Natalia/Daniela no les gustó la anclada (parecen preguntas de comprensión lectora; quieren preguntas
+# investigativas). Regla 8 nueva (la misma que quedó publicada en la UI de Dify): preguntas de investigación con
+# conceptos, lugares, actores y periodos concretos (para que la búsqueda siga encontrando documentos), sin autores
+# ni títulos. 3 preguntas por ahora (Code 2 corta en 3; la UI acepta hasta 4).
+REGLA_8 = (
+    '8. Al final, en una línea aparte, escribe exactamente "SUGERENCIAS:" seguido de 3 preguntas separadas por " | ". '
+    'Deben ser preguntas de investigación para seguir explorando el tema, no de comprensión de un texto: relaciones '
+    'entre conceptos, comparaciones entre regiones, periodos, actores o enfoques, causas y consecuencias, tensiones o '
+    'debates, y vacíos que vale la pena explorar. Varía el tipo de pregunta. No nombres autores ni títulos, ni digas '
+    '"el autor" o "el documento"; usa en cambio los conceptos, lugares, actores y periodos concretos que aparecen en '
+    'los DOCUMENTOS (por ejemplo "¿Qué tensiones hay entre la reparación integral de las víctimas y las amnistías de '
+    'la JEP?" o "¿Cómo se relacionan las Zonas de Reserva Campesina con la memoria de los conflictos por la tierra?"), '
+    'para que al preguntarlas se encuentren documentos del repositorio. No uses números de documento ([1], [2]...). '
+    'Si no encontraste información, sugiere 3 formas más concretas de preguntar sobre el tema del proyecto.')
+_i = PROMPT.index("8. Al final")
+_j = PROMPT.index("tema del proyecto.", _i) + len("tema del proyecto.")
+PROMPT = PROMPT[:_i] + REGLA_8 + PROMPT[_j:]
 # v2: el modelo sabe qué filtros eligió el usuario (los documentos ya vienen filtrados así)
 _DOCS = "DOCUMENTOS:\n{{#code_contexto.contexto#}}"
 assert _DOCS in PROMPT
