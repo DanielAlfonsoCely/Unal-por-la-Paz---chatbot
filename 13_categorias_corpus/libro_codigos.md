@@ -77,25 +77,25 @@ Si un documento no tiene relación clara con ninguno de los seis puntos, queda c
 
 Son independientes de la categoría: un documento puede tener cualquier subcategoría, sin importar su categoría.
 
-1. Territorio y ambiente: la relación entre las comunidades y la naturaleza en el territorio: conflictos por el agua, los bosques o la minería, áreas protegidas, impactos ambientales del conflicto, paz ambiental.
-2. Desarrollo territorial: planeación y desarrollo de regiones y municipios: PDET, desarrollo rural, vías y servicios, brechas entre el campo y la ciudad, gobiernos locales.
-3. Proyectos productivos: iniciativas económicas concretas: producción agropecuaria, economía campesina, cooperativas y asociaciones, proyectos de excombatientes o de sustitución de cultivos.
-4. Ciudadanía, participación y democracia para la Paz: participación ciudadana y política, elecciones, oposición, movilización y cultura democrática.
-5. Conflicto político: la disputa por el poder y el orden político: exclusión y violencia política, proyectos políticos de las guerrillas, polarización.
-6. Salud, buen vivir y calidad de vida: salud física y mental, atención psicosocial, bienestar y condiciones de vida, buen vivir de las comunidades.
-7. Economías ilícitas: narcotráfico, cultivos de uso ilícito, minería ilegal, contrabando, extorsión y lavado de activos, y su papel en la financiación de grupos armados.
-8. Justicia transicional: JEP, Justicia y Paz, amnistías, comisiones de la verdad, sanciones y experiencias de otros países.
-9. Víctimas, tejido y organizaciones sociales: las víctimas, sus organizaciones y resistencias, la reparación, la reconstrucción del tejido social y los liderazgos sociales.
-10. Memoria colectiva: cómo las comunidades recuerdan y transmiten lo vivido: rituales, conmemoraciones, lugares de memoria, relatos y expresiones comunitarias.
-11. Memoria histórica: la reconstrucción y el esclarecimiento documentado del pasado violento: informes del CNMH y de la Comisión de la Verdad, archivos e historia del conflicto.
-12. Derechos Humanos: derechos humanos y derecho internacional humanitario, sus violaciones, los defensores y los mecanismos de protección.
-13. Conflicto social: tensiones por desigualdad, tierra, recursos o servicios sin que la confrontación armada sea el centro: protestas, paros, conflictos laborales y ambientales.
-14. Conflicto armado: la confrontación armada, sus actores (guerrillas, paramilitares, Fuerza Pública, grupos criminales), sus dinámicas, violencias e impactos.
-15. Desplazamiento forzado: desplazamiento, confinamiento, despojo, retorno y reubicación de la población.
-16. Desaparición forzada: desaparición forzada, búsqueda de personas desaparecidas, identificación y familias buscadoras.
-17. Educación y pedagogía para la Paz: escuela, Cátedra de la Paz, pedagogías de paz y memoria, educación rural y el papel de la universidad.
-18. Cultura y arte para la Paz: música, teatro, artes visuales, literatura y patrimonio ligados a la paz, la memoria o la reconciliación.
-19. Ciencia, tecnología e innovación para la Paz: conocimiento científico y tecnológico al servicio de la paz: tecnologías para el campo, sistemas de información, ciencia forense, innovación social.
-20. Procesos de reincorporación: reincorporación y reintegración de excombatientes, espacios de reincorporación y sus proyectos de vida.
-21. Seguridad y defensa: Fuerza Pública, política de seguridad, seguridad en las ciudades y en el campo, protección de líderes, comunidades y firmantes.
-22. Desarme y dejación de armas: cese al fuego, entrega y destrucción de armas, control de armas, desminado y minas antipersonal.
+1. **Territorio y ambiente**: la relación entre las comunidades y la naturaleza en el territorio: conflictos por el agua, los bosques o la minería, áreas protegidas, impactos ambientales del conflicto, paz ambiental.
+2. **Desarrollo territorial**: planeación y desarrollo de regiones y municipios: PDET, desarrollo rural, vías y servicios, brechas entre el campo y la ciudad, gobiernos locales.
+3. **Proyectos productivos**: iniciativas económicas concretas: producción agropecuaria, economía campesina, cooperativas y asociaciones, proyectos de excombatientes o de sustitución de cultivos.
+4. **Ciudadanía, participación y democracia para la Paz**: participación ciudadana y política, elecciones, oposición, movilización y cultura democrática.
+5. **Conflicto político**: la disputa por el poder y el orden político: exclusión y violencia política, proyectos políticos de las guerrillas, polarización.
+6. **Salud, buen vivir y calidad de vida**: salud física y mental, atención psicosocial, bienestar y condiciones de vida, buen vivir de las comunidades.
+7. **Economías ilícitas**: narcotráfico, cultivos de uso ilícito, minería ilegal, contrabando, extorsión y lavado de activos, y su papel en la financiación de grupos armados.
+8. **Justicia transicional**: JEP, Justicia y Paz, amnistías, comisiones de la verdad, sanciones y experiencias de otros países.
+9. **Víctimas, tejido y organizaciones sociales**: las víctimas, sus organizaciones y resistencias, la reparación, la reconstrucción del tejido social y los liderazgos sociales.
+10. **Memoria colectiva**: cómo las comunidades recuerdan y transmiten lo vivido: rituales, conmemoraciones, lugares de memoria, relatos y expresiones comunitarias.
+11. **Memoria histórica**: la reconstrucción y el esclarecimiento documentado del pasado violento: informes del CNMH y de la Comisión de la Verdad, archivos e historia del conflicto.
+12. **Derechos Humanos**: derechos humanos y derecho internacional humanitario, sus violaciones, los defensores y los mecanismos de protección.
+13. **Conflicto social**: tensiones por desigualdad, tierra, recursos o servicios sin que la confrontación armada sea el centro: protestas, paros, conflictos laborales y ambientales.
+14. **Conflicto armado**: la confrontación armada, sus actores (guerrillas, paramilitares, Fuerza Pública, grupos criminales), sus dinámicas, violencias e impactos.
+15. **Desplazamiento forzado**: desplazamiento, confinamiento, despojo, retorno y reubicación de la población.
+16. **Desaparición forzada**: desaparición forzada, búsqueda de personas desaparecidas, identificación y familias buscadoras.
+17. **Educación y pedagogía para la Paz**: escuela, Cátedra de la Paz, pedagogías de paz y memoria, educación rural y el papel de la universidad.
+18. **Cultura y arte para la Paz**: música, teatro, artes visuales, literatura y patrimonio ligados a la paz, la memoria o la reconciliación.
+19. **Ciencia, tecnología e innovación para la Paz**: conocimiento científico y tecnológico al servicio de la paz: tecnologías para el campo, sistemas de información, ciencia forense, innovación social.
+20. **Procesos de reincorporación**: reincorporación y reintegración de excombatientes, espacios de reincorporación y sus proyectos de vida.
+21. **Seguridad y defensa**: Fuerza Pública, política de seguridad, seguridad en las ciudades y en el campo, protección de líderes, comunidades y firmantes.
+22. **Desarme y dejación de armas**: cese al fuego, entrega y destrucción de armas, control de armas, desminado y minas antipersonal.
