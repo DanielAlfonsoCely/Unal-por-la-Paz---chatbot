@@ -10,7 +10,8 @@ import { IconAlert, IconChevron, IconFilter } from './icons'
 import { api, ApiError, streamChat } from '@/lib/client'
 import { getUserId } from '@/lib/user'
 import { parseAnswer } from '@/lib/parse'
-import { AVISO, BIENVENIDA, MODOS, MOSTRAR_SELECTOR_MODO, SUGERIDAS_VISIBLES, VARIABLE_MODO } from '@/lib/config'
+import { AVISO, BIENVENIDA, MODOS, MOSTRAR_SELECTOR_MODO, VARIABLE_MODO } from '@/lib/config'
+import { sortearPreguntas } from '@/lib/preguntas'
 import type { AppParams, ChatMessage, Conversation } from '@/lib/types'
 
 const tmpId = () => `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
@@ -38,7 +39,8 @@ export default function ChatApp() {
   const [settled, setSettled] = useState<Set<string>>(new Set())
   const [banner, setBanner] = useState('')
   const [compact, setCompact] = useState(false)   // encabezado encogido al bajar
-  const [verTodas, setVerTodas] = useState(false)
+  // preguntas iniciales: N al azar de las 18 (una por punto), nuevo sorteo en cada conversación nueva
+  const [sorteo, setSorteo] = useState<string[]>([])
   // "Para seguir investigando" plegable (2-dic); se recuerda en este navegador
   const [sugsOcultas, setSugsOcultas] = useState(false)
   useEffect(() => {
@@ -64,6 +66,7 @@ export default function ChatApp() {
     try {
       const p = await api.parameters()
       setParams(p)
+      setSorteo(sortearPreguntas(p.n_iniciales ?? 4))
       const init: Record<string, string> = {}
       p.user_input_form.forEach((f) => {
         if (f.default) init[f.variable] = String(f.default)
@@ -209,7 +212,7 @@ export default function ChatApp() {
     setInput('')
     setSidebarOpen(false)
     setBanner('')
-    setVerTodas(false)
+    setSorteo(sortearPreguntas(params?.n_iniciales ?? 4))
     setCompact(false)
   }
 
@@ -257,6 +260,8 @@ export default function ChatApp() {
   const fields = params?.user_input_form ?? []
   const notConfigured = params && !params.configured
   const last = messages[messages.length - 1]
+  // si PREGUNTAS_INICIALES=0, se usan las de apertura configuradas en Dify
+  const iniciales = sorteo.length ? sorteo : params?.suggested_questions ?? []
   const followUps = useMemo(() => {
     if (!last || last.role !== 'assistant' || last.streaming || last.error || !settled.has(last.id)) return []
     // Si la última respuesta no trae sugerencias (no encontró información), se dejan las de la
@@ -267,10 +272,8 @@ export default function ChatApp() {
       const s = parseAnswer(m.content).suggestions
       if (s.length) return s
     }
-    return params?.suggested_questions ?? []
-  }, [last, settled, messages, params])
-  const iniciales = params?.suggested_questions ?? []
-  const inicialesVisibles = verTodas ? iniciales : iniciales.slice(0, SUGERIDAS_VISIBLES)
+    return iniciales
+  }, [last, settled, messages, iniciales])
   const enConversacion = messages.length > 0 || !!currentId
   const desactivado = !user || !!notConfigured || loadingConv
   const filtrosLaterales = enConversacion ? (
@@ -367,15 +370,10 @@ export default function ChatApp() {
                     <section className="sugs" aria-label="Preguntas sugeridas">
                       <span className="sugs-label">Preguntas sugeridas</span>
                       <div className="sugs-grid">
-                        {inicialesVisibles.map((q) => (
+                        {iniciales.map((q) => (
                           <button key={q} className="chip sug" onClick={() => send(q, true)} disabled={desactivado}>{q}</button>
                         ))}
                       </div>
-                      {iniciales.length > SUGERIDAS_VISIBLES && (
-                        <button type="button" className="link-muted sugs-more" onClick={() => setVerTodas((x) => !x)}>
-                          {verTodas ? 'Ver menos' : `Ver ${iniciales.length - SUGERIDAS_VISIBLES} preguntas más`}
-                        </button>
-                      )}
                     </section>
                   )}
                 </>

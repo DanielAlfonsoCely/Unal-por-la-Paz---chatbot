@@ -24,8 +24,7 @@ export const NOMBRE_ASISTENTE = 'el asistente de investigación de UNAL por la P
 /** Saludo de la bienvenida (texto de Natalia, 30-nov). La UI lo usa siempre, aunque Dify traiga otro. */
 export const BIENVENIDA = `¡Hola! Soy ${NOMBRE_ASISTENTE}, estoy aquí para asistir tus investigaciones y asesorar los proyectos relacionados con la construcción de paz en Colombia que decidas hacer desde cualquier área del conocimiento.`
 
-/** Cuántas preguntas sugeridas se ven en la bienvenida antes de "Ver más". */
-export const SUGERIDAS_VISIBLES = 4
+/* Las preguntas iniciales de la bienvenida están en lib/preguntas.ts (cuántas: PREGUNTAS_INICIALES en el .env). */
 
 /** Mensaje de bienvenida si Dify no trae `opening_statement`. */
 export const BIENVENIDA_POR_DEFECTO =

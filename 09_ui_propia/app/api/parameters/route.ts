@@ -28,7 +28,14 @@ function normalize(raw: { opening_statement?: string; suggested_questions?: stri
     user_input_form: form,
     demo,
     configured: demo || isConfigured(),
+    n_iniciales: nIniciales(),
   }
+}
+
+/** PREGUNTAS_INICIALES del .env (se lee en el servidor: cambiarlo solo pide recrear el contenedor). */
+function nIniciales() {
+  const n = parseInt(process.env.PREGUNTAS_INICIALES || '', 10)
+  return Number.isFinite(n) && n >= 0 ? n : 4
 }
 
 export async function GET() {

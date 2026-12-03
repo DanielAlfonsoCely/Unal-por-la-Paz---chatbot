@@ -11,6 +11,8 @@ export type InputField = {
 export type AppParams = {
   opening_statement: string
   suggested_questions: string[]
+  /** Cuántas preguntas iniciales sortear (PREGUNTAS_INICIALES del .env; 4 por defecto). */
+  n_iniciales?: number
   user_input_form: InputField[]
   demo: boolean
   configured: boolean
