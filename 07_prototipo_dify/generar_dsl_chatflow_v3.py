@@ -302,7 +302,7 @@ nodos = [
         "context": {"enabled": False, "variable_selector": []}, "vision": {"enabled": False},
         "prompt_template": [{"id": "sistema-paz-v3", "role": "system", "text": PROMPT}],
         "memory": {"query_prompt_template": "{{#sys.query#}}", "role_prefix": {"user": "", "assistant": ""},
-                   "window": {"enabled": True, "size": 6}}}),
+                   "window": {"enabled": True, "size": 4}}}),  # 6-dic: 4 turnos, por el ctx de 12k
     nodo("code_fuentes", 2400, 200, {
         "type": "code", "title": "Agregar fuentes citadas", "code_language": "python3", "code": CODE2,
         "variables": [{"variable": "respuesta", "value_selector": ["llm", "text"], "value_type": "string"},

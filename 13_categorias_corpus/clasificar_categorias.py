@@ -22,7 +22,7 @@ import pandas as pd
 import requests
 
 AQUI = Path(__file__).resolve().parent
-VERSION = "categorias-v1-2026-12-06"
+VERSION = "categorias-v2-2026-12-06"
 MAX_CAT, MAX_SUB, TOPE_RESUMEN, TOPE_EXTRACTO, CORTO = 3, 5, 6000, 6000, 500
 
 ap = argparse.ArgumentParser()
@@ -51,10 +51,10 @@ SISTEMA = f"""Eres un investigador que clasifica documentos académicos de la Un
 
 Cómo clasificar:
 1. Mira de qué trata el documento: su problema, su objeto de estudio y sus resultados. No clasifiques por una palabra suelta ni por una mención de contexto (por ejemplo, "en el marco del posconflicto").
-2. Categorías: asigna todas las que el documento desarrolle de verdad, de la más a la menos importante. Lo normal es una o dos; tres solo si las tres son parte central del trabajo (máximo {MAX_CAT}). En "por_que" di en una frase corta qué del documento lo muestra.
+2. Categorías: asigna todas las que el documento desarrolle de verdad, de la más a la menos importante. Lo normal es una o dos; tres solo si las tres son parte central del trabajo (máximo {MAX_CAT}). En "por_que" di en una frase corta qué del documento lo muestra; cada categoría necesita su propia razón, y si la razón no corresponde a los temas de esa categoría, no la pongas.
 3. El documento no tiene que hablar del Acuerdo de 2016 para entrar en una categoría: basta con que trate los temas de la lista "Un documento va en esta categoría cuando trata principalmente de". Los apartados "Cómo se discutió en La Habana" y "Qué analiza el libro" son contexto para entender cada categoría.
-4. Si no tiene relación clara con ninguna de las seis, deja "categorias" vacía: queda "Sin decidir". No fuerces una categoría.
-5. Subcategorías: son independientes de la categoría. Asigna solo las que sean parte importante del documento, de la más a la menos importante. Lo normal es de una a tres (máximo {MAX_SUB}); puede no tener ninguna. Un documento "Sin decidir" también puede tener subcategorías.
+4. Si no tiene relación clara con ninguna de las seis, deja "categorias" vacía: queda "Sin decidir". No fuerces una categoría. En particular, el ambiente, los ríos, la planeación o el ordenamiento del territorio (y todo lo urbano) no son por sí solos "Reforma agraria": el documento tiene que tratar de la tierra rural, el campesinado, el desarrollo rural o la producción agropecuaria.
+5. Subcategorías: son independientes de la categoría. Asigna solo las que sean parte importante del documento, de la más a la menos importante. Lo normal es de una a tres (máximo {MAX_SUB}); puede no tener ninguna. El documento tiene que cumplir la definición completa de la subcategoría, no solo parecerse a su nombre (por ejemplo, una obra de arte o un estudio cultural sin relación con la paz, la memoria o la reconciliación no es "Cultura y arte para la Paz"). Un documento "Sin decidir" también puede tener subcategorías.
 6. Usa solo lo que dice el documento, no supongas. Los nombres van exactamente como están en el libro de códigos.
 Responde en español."""
 
