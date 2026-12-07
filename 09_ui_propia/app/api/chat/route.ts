@@ -1,13 +1,13 @@
 import { NextRequest } from 'next/server'
 import { difyFetch, errorJson, isConfigured, isDemo, networkError, noKeyError, translateDifyError } from '@/lib/server/dify'
 import { demoChatStream } from '@/lib/server/demo'
-import { badUser, cleanUser } from '@/lib/server/user'
+import { badUser, usuarioDe } from '@/lib/server/user'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
-// El modelo puede tardar 30–90 s; nunca cortamos antes de 180 s.
-const UPSTREAM_TIMEOUT_MS = 240_000
+// Con 8 preguntas a la vez la última tarda ~135 s (prueba de carga del 6-dic); 10 min da margen.
+const UPSTREAM_TIMEOUT_MS = 600_000
 
 export async function POST(req: NextRequest) {
   let body: { query?: unknown; conversation_id?: unknown; inputs?: unknown; user?: unknown; sugerida?: unknown }
@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
   } catch {
     return errorJson(400, 'Solicitud inválida.')
   }
-  const user = cleanUser(body.user)
+  const user = await usuarioDe(req, body.user)
   if (!user) return badUser()
   let query = typeof body.query === 'string' ? body.query.replace(/\u2063/g, '').trim() : ''
   if (!query) return errorJson(400, 'Escribe una pregunta.')

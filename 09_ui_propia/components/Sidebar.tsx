@@ -1,6 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import { signOut } from 'next-auth/react'
 import type { Conversation } from '@/lib/types'
 import { IconChat, IconClose, IconPlus, IconTrash } from './icons'
 
@@ -18,6 +19,7 @@ type Props = {
   confirmId?: string
   setConfirmId: (id?: string) => void
   filtros?: ReactNode
+  correo?: string
 }
 
 function fecha(ts: number) {
@@ -76,6 +78,12 @@ export default function Sidebar(p: Props) {
             ))}
           </ul>
         </nav>
+        {p.correo && (
+          <div className="side-cuenta">
+            <span title={p.correo}>{p.correo}</span>
+            <button className="link-muted" onClick={() => signOut({ callbackUrl: '/login' })}>Salir</button>
+          </div>
+        )}
       </aside>
     </>
   )

@@ -1,0 +1,19 @@
+# v4: la UI de la prueba con profesores (login con Google). Usa el mismo Chatflow v3 de Dify.
+# Solo escucha en el propio Nodo 10 (127.0.0.1): se entra por ngrok o por túnel SSH (ssh -L 3004:localhost:3004 nodo10).
+# Primero:  bash crear_env_v4.sh      (crea .env.v4.local)
+# Luego:    docker compose -f docker-compose.v4.yml -p unal-paz-ui-v4 up -d --build
+services:
+  ui-v4:
+    build: .
+    image: unal-paz-ui:v4
+    container_name: unal-paz-ui-v4
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3004:3000"
+    env_file:
+      - .env.v4.local
+    environment:
+      DIFY_API_URL: http://host.docker.internal/v1
+      LOGIN_GOOGLE: "true"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

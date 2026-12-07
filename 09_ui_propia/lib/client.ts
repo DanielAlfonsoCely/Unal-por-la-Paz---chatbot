@@ -16,6 +16,10 @@ const MSG_RED =
 
 async function asJson<T>(res: Response): Promise<T> {
   if (res.ok) return res.status === 204 ? (undefined as T) : res.json()
+  if (res.status === 401 && typeof window !== 'undefined') {
+    const j = await res.clone().json().catch(() => ({}))
+    if (j.code === 'sin_sesion') window.location.href = '/login'
+  }
   let msg = 'Ocurrió un error inesperado. Intenta de nuevo.'
   let code = 'error'
   try {

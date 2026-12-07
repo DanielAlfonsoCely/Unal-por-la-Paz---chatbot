@@ -1,14 +1,14 @@
 import { NextRequest } from 'next/server'
 import { difyFetch, errorJson, isConfigured, isDemo, networkError, noKeyError, translateDifyError } from '@/lib/server/dify'
 import { demoMessages } from '@/lib/server/demo'
-import { badUser, cleanUser } from '@/lib/server/user'
+import { badUser, usuarioDe } from '@/lib/server/user'
 
 export const dynamic = 'force-dynamic'
 
 type Msg = { id: string; query: string; answer: string; created_at: number }
 
 export async function GET(req: NextRequest) {
-  const user = cleanUser(req.nextUrl.searchParams.get('user'))
+  const user = await usuarioDe(req, req.nextUrl.searchParams.get('user'))
   const conversation_id = req.nextUrl.searchParams.get('conversation_id') || ''
   if (!user) return badUser()
   if (!conversation_id) return errorJson(400, 'Falta la conversación.')

@@ -1,12 +1,12 @@
 import { NextRequest } from 'next/server'
 import { difyFetch, isConfigured, isDemo, networkError, translateDifyError } from '@/lib/server/dify'
 import { demoConversations } from '@/lib/server/demo'
-import { badUser, cleanUser } from '@/lib/server/user'
+import { badUser, usuarioDe } from '@/lib/server/user'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET(req: NextRequest) {
-  const user = cleanUser(req.nextUrl.searchParams.get('user'))
+  const user = await usuarioDe(req, req.nextUrl.searchParams.get('user'))
   if (!user) return badUser()
   if (isDemo()) return Response.json(demoConversations(user))
   if (!isConfigured()) return Response.json({ data: [], has_more: false })
