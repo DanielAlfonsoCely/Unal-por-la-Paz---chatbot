@@ -543,6 +543,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 .login-caja p { margin: 0 0 22px; color: var(--gris-oscuro); font-size: 0.95rem; }
 .login-caja .banner { text-align: left; }
 .login-btn { width: 100%; justify-content: center; }
+.login-caja .login-aviso { margin: 16px 0 0; font-size: 0.82rem; }
 .side-cuenta { flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 16px; border-top: 1px solid var(--borde-suave); font-size: 0.82rem; color: var(--gris-oscuro); }
 .side-cuenta span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 

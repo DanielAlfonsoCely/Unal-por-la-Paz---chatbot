@@ -27,6 +27,9 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
           </div>
         )}
         <BotonLogin />
+        <p className="login-aviso">
+          Durante la prueba, el equipo del proyecto podrá revisar las conversaciones y comentarios.
+        </p>
       </div>
     </main>
   )
