@@ -16,7 +16,7 @@ import type { AppParams, ChatMessage, Conversation } from '@/lib/types'
 
 const tmpId = () => `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 
-export default function ChatApp({ correo, admin }: { correo?: string; admin?: boolean }) {
+export default function ChatApp({ correo, admin, borrar = true }: { correo?: string; admin?: boolean; borrar?: boolean }) {
   const [user, setUser] = useState('')
   const [params, setParams] = useState<AppParams | null>(null)
   const [paramsError, setParamsError] = useState('')
@@ -308,6 +308,7 @@ export default function ChatApp({ correo, admin }: { correo?: string; admin?: bo
           filtros={filtrosLaterales}
           correo={correo}
           admin={admin}
+          borrar={borrar}
         />
         <main className="main">
           {((fields.length > 0 && (messages.length > 0 || !!currentId)) || MOSTRAR_SELECTOR_MODO) && (

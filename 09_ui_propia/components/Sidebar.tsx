@@ -22,6 +22,7 @@ type Props = {
   filtros?: ReactNode
   correo?: string
   admin?: boolean
+  borrar?: boolean
 }
 
 function fecha(ts: number) {
@@ -71,9 +72,11 @@ export default function Sidebar(p: Props) {
                       <span className="side-name">{c.name}</span>
                       <span className="side-date">{fecha(c.created_at)}</span>
                     </button>
-                    <button className="side-del" onClick={() => p.setConfirmId(c.id)} aria-label={`Borrar conversación: ${c.name}`} disabled={p.busy}>
-                      <IconTrash width={15} height={15} />
-                    </button>
+                    {p.borrar !== false && (
+                      <button className="side-del" onClick={() => p.setConfirmId(c.id)} aria-label={`Borrar conversación: ${c.name}`} disabled={p.busy}>
+                        <IconTrash width={15} height={15} />
+                      </button>
+                    )}
                   </>
                 )}
               </li>

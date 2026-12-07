@@ -6,6 +6,9 @@
 
 export const loginActivo = () => (process.env.LOGIN_GOOGLE || '').trim().toLowerCase() === 'true'
 
+/** BORRAR_CONVERSACIONES=false: nadie borra (prueba con profesores: lo borrado desaparecería de /admin). */
+export const puedeBorrar = () => (process.env.BORRAR_CONVERSACIONES || '').trim().toLowerCase() !== 'false'
+
 const lista = (v?: string) => (v || '').toLowerCase().split(/[\s,;]+/).filter(Boolean)
 
 export type Acceso = 'ok' | 'vencido' | 'no'

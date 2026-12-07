@@ -16,6 +16,7 @@ services:
       DIFY_API_URL: http://host.docker.internal/v1
       LOGIN_GOOGLE: "true"
       DATOS_DIR: /app/datos
+      BORRAR_CONVERSACIONES: "false"   # prueba con profesores: lo borrado desaparecería del panel
     volumes:
       - datos:/app/datos      # comentarios del buzón: sobreviven a reconstruir
     extra_hosts:
