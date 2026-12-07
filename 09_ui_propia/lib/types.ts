@@ -20,6 +20,8 @@ export type AppParams = {
 
 export type Conversation = { id: string; name: string; created_at: number; inputs?: Record<string, string> }
 
+export type Rating = 'like' | 'dislike' | null
+
 export type ChatMessage = {
   id: string
   role: 'user' | 'assistant'
@@ -29,6 +31,9 @@ export type ChatMessage = {
   error?: string
   stopped?: boolean
   phase?: 'buscando' | 'redactando'
+  /** id del mensaje en Dify (para el 👍/👎) y valoración ya guardada */
+  difyId?: string
+  rating?: Rating
 }
 
 // n: "1", "2"... (repositorio UNAL) o "A", "B"... (documentos de contexto general, ref = true) — 30-nov

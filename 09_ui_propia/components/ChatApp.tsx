@@ -160,7 +160,8 @@ export default function ChatApp({ correo }: { correo?: string }) {
         await streamChat(
           { query, conversation_id: convRef.current, inputs, user, sugerida },
           {
-            onIds: ({ conversation_id, task_id }) => {
+            onIds: ({ conversation_id, message_id, task_id }) => {
+              if (message_id) patchMsg(botId, (m) => ({ ...m, difyId: message_id }))
               if (task_id) taskRef.current = task_id
               if (conversation_id && !convRef.current) {
                 convRef.current = conversation_id
@@ -229,7 +230,7 @@ export default function ChatApp({ correo }: { correo?: string }) {
       const ms: ChatMessage[] = []
       data.forEach((d) => {
         ms.push({ id: `${d.id}-q`, role: 'user', content: d.query.replace(/\u2063/g, '') })
-        ms.push({ id: d.id, role: 'assistant', content: d.answer || '' })
+        ms.push({ id: d.id, role: 'assistant', content: d.answer || '', difyId: d.id, rating: d.rating })
       })
       stickRef.current = true
       setCurrentId(id)
@@ -382,7 +383,7 @@ export default function ChatApp({ correo }: { correo?: string }) {
               {loadingConv && <p className="loading-conv">Cargando conversación…</p>}
 
               {messages.map((m) => (
-                <MessageView key={m.id} m={m} onSettled={onSettled} />
+                <MessageView key={m.id} m={m} user={user} onSettled={onSettled} />
               ))}
 
               {messages.length > 0 && followUps.length > 0 && !streaming && (

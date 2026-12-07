@@ -6,6 +6,7 @@ import remarkGfm from 'remark-gfm'
 import { answerToClipboard, linkCitations, parseAnswer } from '@/lib/parse'
 import type { ChatMessage, Source } from '@/lib/types'
 import { AVISO_DEMORA_MS } from '@/lib/config'
+import Valoracion from './Valoracion'
 import { IconAlert, IconBook, IconCheck, IconChevron, IconCopy, IconExternal } from './icons'
 
 /**
@@ -176,7 +177,7 @@ function Waiting({ phase }: { phase?: 'buscando' | 'redactando' }) {
   )
 }
 
-function AssistantMessage({ m, onSettled }: { m: ChatMessage; onSettled?: (id: string) => void }) {
+function AssistantMessage({ m, user, onSettled }: { m: ChatMessage; user: string; onSettled?: (id: string) => void }) {
   const typing = useTypewriter(m.content, !!m.animate)
   const writing = !!m.streaming || typing.length < m.content.length
   useEffect(() => {
@@ -247,6 +248,7 @@ function AssistantMessage({ m, onSettled }: { m: ChatMessage; onSettled?: (id: s
           {!writing && full.body && (
             <div className="msg-actions">
               <CopyButton text={answerToClipboard(full)} />
+              {m.difyId && !m.error && !m.stopped && <Valoracion user={user} messageId={m.difyId} inicial={m.rating} />}
               {full.sources.some((s) => !s.ref) && (
                 <span className="cite-legend"><span className="cite" aria-hidden>1</span> Repositorio UNAL</span>
               )}
@@ -261,7 +263,7 @@ function AssistantMessage({ m, onSettled }: { m: ChatMessage; onSettled?: (id: s
   )
 }
 
-function MessageView({ m, onSettled }: { m: ChatMessage; onSettled?: (id: string) => void }) {
+function MessageView({ m, user, onSettled }: { m: ChatMessage; user: string; onSettled?: (id: string) => void }) {
   if (m.role === 'user') {
     return (
       <div className="msg msg-user">
@@ -269,7 +271,7 @@ function MessageView({ m, onSettled }: { m: ChatMessage; onSettled?: (id: string
       </div>
     )
   }
-  return <AssistantMessage m={m} onSettled={onSettled} />
+  return <AssistantMessage m={m} user={user} onSettled={onSettled} />
 }
 
 export default memo(MessageView)

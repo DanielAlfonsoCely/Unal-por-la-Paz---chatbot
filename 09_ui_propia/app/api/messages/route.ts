@@ -5,7 +5,7 @@ import { badUser, usuarioDe } from '@/lib/server/user'
 
 export const dynamic = 'force-dynamic'
 
-type Msg = { id: string; query: string; answer: string; created_at: number }
+type Msg = { id: string; query: string; answer: string; created_at: number; feedback?: { rating?: string | null } | null }
 
 export async function GET(req: NextRequest) {
   const user = await usuarioDe(req, req.nextUrl.searchParams.get('user'))
@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
     if (!res.ok) return translateDifyError(res)
     const json = await res.json()
     const data = ((json.data || []) as Msg[])
-      .map(({ id, query, answer, created_at }) => ({ id, query, answer, created_at }))
+      .map(({ id, query, answer, created_at, feedback }) => ({ id, query, answer, created_at, rating: feedback?.rating ?? null }))
       .sort((a, b) => a.created_at - b.created_at)
     return Response.json({ data })
   } catch (e) {

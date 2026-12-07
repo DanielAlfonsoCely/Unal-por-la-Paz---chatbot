@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { signOut } from 'next-auth/react'
+import Buzon from './Buzon'
 import type { Conversation } from '@/lib/types'
 import { IconChat, IconClose, IconPlus, IconTrash } from './icons'
 
@@ -79,9 +80,12 @@ export default function Sidebar(p: Props) {
           </ul>
         </nav>
         {p.correo && (
-          <div className="side-cuenta">
-            <span title={p.correo}>{p.correo}</span>
-            <button className="link-muted" onClick={() => signOut({ callbackUrl: '/login' })}>Salir</button>
+          <div className="side-pie">
+            <Buzon conversationId={p.currentId} />
+            <div className="side-cuenta">
+              <span title={p.correo}>{p.correo}</span>
+              <button className="link-muted" onClick={() => signOut({ callbackUrl: '/login' })}>Salir</button>
+            </div>
           </div>
         )}
       </aside>

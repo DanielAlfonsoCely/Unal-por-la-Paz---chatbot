@@ -1,5 +1,5 @@
 import { INACTIVIDAD_MAX_MS } from './config'
-import type { AppParams, Conversation } from './types'
+import type { AppParams, Conversation, Rating } from './types'
 
 export class ApiError extends Error {
   code: string
@@ -45,11 +45,19 @@ export const api = {
   conversations: (user: string) =>
     call<{ data: Conversation[] }>(`/api/conversations?user=${encodeURIComponent(user)}`).then((r) => r.data),
   messages: (user: string, conversationId: string) =>
-    call<{ data: { id: string; query: string; answer: string; created_at: number }[] }>(
+    call<{ data: { id: string; query: string; answer: string; created_at: number; rating?: Rating }[] }>(
       `/api/messages?user=${encodeURIComponent(user)}&conversation_id=${encodeURIComponent(conversationId)}`,
     ).then((r) => r.data),
   deleteConversation: (user: string, id: string) =>
     call<void>(`/api/conversations/${encodeURIComponent(id)}?user=${encodeURIComponent(user)}`, { method: 'DELETE' }),
+  feedback: (p: { user: string; message_id: string; rating: Rating; content?: string }) =>
+    call<void>('/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(p) }),
+  comentar: (texto: string, conversation_id?: string) =>
+    call<void>('/api/comentarios', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ texto, conversation_id }),
+    }),
   stop: (user: string, taskId: string) =>
     fetch(`/api/chat/${encodeURIComponent(taskId)}/stop`, {
       method: 'POST',

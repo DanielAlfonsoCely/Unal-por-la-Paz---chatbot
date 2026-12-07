@@ -15,5 +15,12 @@ services:
     environment:
       DIFY_API_URL: http://host.docker.internal/v1
       LOGIN_GOOGLE: "true"
+      DATOS_DIR: /app/datos
+    volumes:
+      - datos:/app/datos      # comentarios del buzón: sobreviven a reconstruir
     extra_hosts:
       - "host.docker.internal:host-gateway"
+
+volumes:
+  datos:
+    name: unal-paz-datos
