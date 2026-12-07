@@ -5,7 +5,7 @@ import ReactMarkdown, { type Components } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { answerToClipboard, linkCitations, parseAnswer } from '@/lib/parse'
 import type { ChatMessage, Source } from '@/lib/types'
-import { AVISO_DEMORA_MS } from '@/lib/config'
+import { AVISO_DEMANDA } from '@/lib/config'
 import Valoracion from './Valoracion'
 import { IconAlert, IconBook, IconCheck, IconChevron, IconCopy, IconExternal } from './icons'
 
@@ -158,12 +158,7 @@ function SourceCards({ sources }: { sources: Source[] }) {
   )
 }
 
-function Waiting({ phase }: { phase?: 'buscando' | 'redactando' }) {
-  const [largo, setLargo] = useState(false)
-  useEffect(() => {
-    const t = setTimeout(() => setLargo(true), AVISO_DEMORA_MS)
-    return () => clearTimeout(t)
-  }, [])
+function Waiting({ phase, demanda }: { phase?: 'buscando' | 'redactando'; demanda?: boolean }) {
   return (
     <div className="waiting" role="status" aria-live="polite">
       <span className="dots" aria-hidden>
@@ -172,7 +167,7 @@ function Waiting({ phase }: { phase?: 'buscando' | 'redactando' }) {
         <i />
       </span>
       <span>{phase === 'redactando' ? 'Redactando la respuesta…' : 'Buscando en los documentos…'}</span>
-      {largo && <span className="waiting-note">Las respuestas pueden tardar hasta un minuto y medio. Gracias por esperar.</span>}
+      {demanda && <span className="waiting-note">{AVISO_DEMANDA}</span>}
     </div>
   )
 }
@@ -227,7 +222,7 @@ function AssistantMessage({ m, user, onSettled }: { m: ChatMessage; user: string
   return (
     <div className="msg msg-bot">
       {empty ? (
-        <Waiting phase={m.phase} />
+        <Waiting phase={m.phase} demanda={m.demanda} />
       ) : (
         <>
           {shown.body && (

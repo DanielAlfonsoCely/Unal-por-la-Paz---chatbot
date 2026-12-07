@@ -45,5 +45,5 @@ export const MODOS = [
 /** Tiempo máximo sin recibir datos antes de dar la respuesta por perdida (ms). Dify manda "ping" cada ~10 s. */
 export const INACTIVIDAD_MAX_MS = 200_000
 
-/** A partir de cuántos ms sin primer token se muestra el aviso de "puede tardar". */
-export const AVISO_DEMORA_MS = 15_000
+/** Aviso mientras se espera turno (hay más consultas que las que el modelo responde a la vez). */
+export const AVISO_DEMANDA = 'Hay más consultas antes que la tuya. La respuesta tardará más de lo normal.'

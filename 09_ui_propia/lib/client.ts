@@ -70,6 +70,8 @@ export const api = {
 export type StreamHandlers = {
   onIds?: (ids: { conversation_id?: string; message_id?: string; task_id?: string }) => void
   onPhase?: (phase: 'buscando' | 'redactando') => void
+  /** Hay otras consultas antes (X-Alta-Demanda). */
+  onDemanda?: () => void
   onChunk: (text: string) => void
   onReplace?: (text: string) => void
 }
@@ -109,6 +111,7 @@ export async function streamChat(
       throw new ApiError(MSG_RED)
     }
     if (!res.ok || !res.body) await asJson(res)
+    if (res.headers.get('X-Alta-Demanda')) handlers.onDemanda?.()
 
     const reader = res.body!.getReader()
     const decoder = new TextDecoder()

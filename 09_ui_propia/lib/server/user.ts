@@ -1,7 +1,7 @@
 import 'server-only'
 import type { NextRequest } from 'next/server'
 import { getToken } from 'next-auth/jwt'
-import { acceso, loginActivo } from '@/lib/acceso'
+import { acceso, correoEnLista, loginActivo } from '@/lib/acceso'
 
 /** Valida el identificador anónimo que manda el navegador (versiones sin login). */
 function cleanUser(v: unknown): string | null {
@@ -17,7 +17,7 @@ function cleanUser(v: unknown): string | null {
 export async function usuarioDe(req: NextRequest, declarado: unknown): Promise<string | null> {
   if (!loginActivo()) return cleanUser(declarado)
   const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET })
-  return acceso(token?.email) === 'ok' ? token!.email!.trim().toLowerCase() : null
+  return acceso(token?.email) === 'ok' ? correoEnLista(token?.email) ?? null : null
 }
 
 export const badUser = () =>

@@ -168,6 +168,7 @@ export default function ChatApp({ correo, admin, borrar = true }: { correo?: str
                 setCurrentId(conversation_id)
               }
             },
+            onDemanda: () => patchMsg(botId, (m) => ({ ...m, demanda: true })),
             onPhase: (phase) => patchMsg(botId, (m) => ({ ...m, phase })),
             onChunk: (t) => patchMsg(botId, (m) => ({ ...m, content: m.content + t })),
             onReplace: (t) => patchMsg(botId, (m) => ({ ...m, content: t })),

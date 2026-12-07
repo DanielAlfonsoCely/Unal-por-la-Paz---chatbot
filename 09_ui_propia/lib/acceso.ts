@@ -11,13 +11,24 @@ export const puedeBorrar = () => (process.env.BORRAR_CONVERSACIONES || '').trim(
 
 const lista = (v?: string) => (v || '').toLowerCase().split(/[\s,;]+/).filter(Boolean)
 
+/** Gmail ignora los puntos y lo que va después de "+": para Google es la misma cuenta. */
+const igual = (c: string) => {
+  const [u, d] = c.trim().toLowerCase().split('@')
+  return d === 'gmail.com' ? `${u.split('+')[0].replace(/\./g, '')}@${d}` : `${u}@${d}`
+}
+const buscar = (v: string | undefined, correo: string) => lista(v).find((x) => igual(x) === igual(correo))
+
+/** El correo tal como está en la lista del .env (es el usuario en Dify y lo que busca /admin). */
+export const correoEnLista = (correo?: string | null) =>
+  correo ? buscar(process.env.CORREOS_EQUIPO, correo) || buscar(process.env.CORREOS_PROFES, correo) : undefined
+
 export type Acceso = 'ok' | 'vencido' | 'no'
 
 export function acceso(correo?: string | null): Acceso {
   const c = (correo || '').trim().toLowerCase()
   if (!c) return 'no'
-  if (lista(process.env.CORREOS_EQUIPO).includes(c)) return 'ok'
-  if (!lista(process.env.CORREOS_PROFES).includes(c)) return 'no'
+  if (buscar(process.env.CORREOS_EQUIPO, c)) return 'ok'
+  if (!buscar(process.env.CORREOS_PROFES, c)) return 'no'
   const hasta = (process.env.PROFES_HASTA || '').trim()
   const fin = /^\d{4}-\d{2}-\d{2}$/.test(hasta) ? Date.parse(`${hasta}T23:59:59-05:00`) : NaN
   return Number.isFinite(fin) && Date.now() <= fin ? 'ok' : 'vencido'
@@ -33,4 +44,4 @@ export const invitados = () => [
 
 /** CORREOS_ADMIN=a@x,b@y: quién ve /admin. Además tiene que poder entrar al chat. */
 export const esAdmin = (correo?: string | null) =>
-  loginActivo() && acceso(correo) === 'ok' && lista(process.env.CORREOS_ADMIN).includes((correo || '').trim().toLowerCase())
+  loginActivo() && acceso(correo) === 'ok' && !!buscar(process.env.CORREOS_ADMIN, correo || '')

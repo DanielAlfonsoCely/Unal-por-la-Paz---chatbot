@@ -42,6 +42,8 @@ export type ChatMessage = {
   error?: string
   stopped?: boolean
   phase?: 'buscando' | 'redactando'
+  /** esperando turno: hay otras consultas antes */
+  demanda?: boolean
   /** id del mensaje en Dify (para el 👍/👎) y valoración ya guardada */
   difyId?: string
   rating?: Rating

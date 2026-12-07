@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server'
 import { difyFetch, errorJson, isConfigured, isDemo, networkError, noKeyError, translateDifyError } from '@/lib/server/dify'
+import { alTerminar, entrar } from '@/lib/server/demanda'
 import { demoChatStream } from '@/lib/server/demo'
 import { badUser, usuarioDe } from '@/lib/server/user'
 
@@ -39,6 +40,7 @@ export async function POST(req: NextRequest) {
   if (isDemo()) return demoChatStream({ query, user, conversation_id, signal: req.signal })
   if (!isConfigured()) return noKeyError()
 
+  const { espera, salir } = entrar(UPSTREAM_TIMEOUT_MS)
   let upstream: Response
   try {
     upstream = await difyFetch('/chat-messages', {
@@ -48,16 +50,21 @@ export async function POST(req: NextRequest) {
       body: JSON.stringify({ query, inputs, conversation_id, user, response_mode: 'streaming', auto_generate_name: true }),
     })
   } catch (e) {
+    salir()
     return networkError(e)
   }
-  if (!upstream.ok || !upstream.body) return translateDifyError(upstream)
+  if (!upstream.ok || !upstream.body) {
+    salir()
+    return translateDifyError(upstream)
+  }
 
-  return new Response(upstream.body, {
+  return new Response(alTerminar(upstream.body, salir), {
     headers: {
       'Content-Type': 'text/event-stream; charset=utf-8',
       'Cache-Control': 'no-cache, no-transform',
       Connection: 'keep-alive',
       'X-Accel-Buffering': 'no',
+      ...(espera ? { 'X-Alta-Demanda': '1' } : {}),
     },
   })
 }
