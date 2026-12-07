@@ -566,3 +566,47 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 .buzon h2 { margin: 0 0 10px; font-size: 1.1rem; color: var(--verde-oscuro); }
 .buzon p { margin: 0; font-size: 0.95rem; }
 .buzon .buzon-error { margin-top: 8px; color: var(--rojo-oscuro); font-size: 0.86rem; }
+
+/* ── Panel /admin ────────────────────────────────────────── */
+.side-cuenta span { flex: 1; }
+.adm { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
+.adm-hdr { flex-shrink: 0; background: var(--verde-franja); color: var(--blanco); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 24px; }
+.adm-hdr h1 { margin: 0; font-size: 1.2rem; }
+.adm-hdr div { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.adm-hdr a { color: var(--blanco); font-size: 0.88rem; }
+.adm-hdr button { background: var(--blanco); color: var(--verde-oscuro); border: 0; border-radius: 8px; padding: 7px 14px; font-size: 0.86rem; font-weight: 600; }
+.adm-hdr button:disabled { opacity: 0.65; }
+.adm-tabs { flex-shrink: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 8px 24px 0; border-bottom: 1px solid var(--borde-suave); }
+.adm-tabs button { background: none; border: 0; border-bottom: 3px solid transparent; padding: 8px 12px; font-size: 0.92rem; color: var(--gris-oscuro); }
+.adm-tabs button.on { color: var(--verde-oscuro); border-color: var(--verde-oscuro); font-weight: 700; }
+.adm-tabs select { border: 1px solid var(--gris-claro); border-radius: 8px; padding: 5px 8px; font-size: 0.86rem; background: var(--blanco); max-width: 100%; }
+.adm-main { flex: 1; min-height: 0; overflow: auto; padding: 18px 24px; }
+.adm-vacio { color: var(--gris-oscuro); font-size: 0.92rem; }
+.adm-sub { margin: 0; color: var(--gris-oscuro); font-size: 0.84rem; overflow-wrap: anywhere; }
+.adm-link { background: none; border: 0; padding: 0; color: var(--verde-oscuro); text-decoration: underline; text-underline-offset: 2px; font-size: 0.88rem; text-align: left; }
+.adm-tabla { overflow-x: auto; }
+.adm-tabla table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+.adm-tabla th, .adm-tabla td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--borde-suave); white-space: nowrap; }
+.adm-tabla th { color: var(--gris-oscuro); font-size: 0.82rem; }
+.adm-convs { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 20px; height: 100%; }
+.adm-lista { list-style: none; margin: 0; padding: 0; overflow-y: auto; min-height: 0; }
+.adm-lista button { width: 100%; text-align: left; background: var(--blanco); border: 1px solid var(--borde-suave); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 2px; }
+.adm-lista button:hover, .adm-lista button.on { border-color: var(--verde-oscuro); background: var(--tinte-verde); }
+.adm-lista strong { font-size: 0.9rem; }
+.adm-lista span { font-size: 0.8rem; color: var(--gris-oscuro); overflow-wrap: anywhere; }
+.adm-detalle { overflow-y: auto; min-height: 0; min-width: 0; padding-right: 8px; }
+.adm-detalle h2 { margin: 0; font-size: 1.1rem; color: var(--verde-oscuro); }
+.adm-atras { display: none; margin-bottom: 10px; }
+.adm-msg { max-width: 820px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--borde-suave); }
+.adm-val { margin: 0; background: var(--fondo-suave); border-left: 3px solid var(--verde-claro); padding: 8px 12px; font-size: 0.92rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.adm-tarjetas { list-style: none; margin: 0; padding: 0; max-width: 820px; }
+.adm-tarjetas li:not(.adm-vacio) { border: 1px solid var(--borde-suave); border-radius: 10px; padding: 12px 16px; margin-bottom: 10px; }
+.adm-texto { margin: 6px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 800px) {
+  .adm-hdr, .adm-tabs, .adm-main { padding-left: 14px; padding-right: 14px; }
+  .adm-convs { grid-template-columns: minmax(0, 1fr); height: auto; }
+  .adm-con-abierta .adm-lista { display: none; }
+  .adm-convs:not(.adm-con-abierta) .adm-detalle { display: none; }
+  .adm-lista, .adm-detalle { overflow: visible; }
+  .adm-atras { display: block; }
+}

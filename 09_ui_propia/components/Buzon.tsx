@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { api } from '@/lib/client'
-import { IconMail } from './icons'
+import { IconPlane } from './icons'
 
 /** Botón "Enviar comentario" de la barra lateral: un comentario general sobre el chatbot. */
 export default function Buzon({ conversationId }: { conversationId?: string }) {
@@ -27,14 +27,14 @@ export default function Buzon({ conversationId }: { conversationId?: string }) {
   return (
     <>
       <button type="button" className="buzon-btn" onClick={() => { setEstado(''); setError(''); ref.current?.showModal() }}>
-        <IconMail width={16} height={16} /> Enviar comentario
+        <IconPlane width={16} height={16} /> Enviar comentario
       </button>
       <dialog ref={ref} className="buzon" aria-labelledby="buzon-titulo" onClick={(e) => e.target === ref.current && ref.current?.close()}>
         <div className="buzon-caja">
           <h2 id="buzon-titulo">Enviar comentario</h2>
           {estado === 'listo' ? (
             <>
-              <p>¡Gracias! Tu comentario nos ayuda a mejorar el asistente.</p>
+              <p>Tu mensaje fue enviado con éxito.</p>
               <div className="val-botones">
                 <button type="button" className="btn btn-primary btn-chico" onClick={() => ref.current?.close()}>Cerrar</button>
               </div>

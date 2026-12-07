@@ -22,6 +22,17 @@ export type Conversation = { id: string; name: string; created_at: number; input
 
 export type Rating = 'like' | 'dislike' | null
 
+/** Lo que muestra /admin. */
+export type DatosAdmin = {
+  personas: { correo: string; grupo: string }[]
+  conversaciones: {
+    id: string; correo: string; nombre: string; creada: number; ultima: number
+    mensajes: { id: string; pregunta: string; respuesta: string; fecha: number; rating: Rating; comentario: string }[]
+  }[]
+  comentarios: { fecha: string; correo: string; texto: string; conversation_id?: string }[]
+  avisos: string[]
+}
+
 export type ChatMessage = {
   id: string
   role: 'user' | 'assistant'

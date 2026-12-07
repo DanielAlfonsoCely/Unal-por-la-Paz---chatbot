@@ -1,5 +1,5 @@
 import { INACTIVIDAD_MAX_MS } from './config'
-import type { AppParams, Conversation, Rating } from './types'
+import type { AppParams, Conversation, DatosAdmin, Rating } from './types'
 
 export class ApiError extends Error {
   code: string
@@ -50,6 +50,7 @@ export const api = {
     ).then((r) => r.data),
   deleteConversation: (user: string, id: string) =>
     call<void>(`/api/conversations/${encodeURIComponent(id)}?user=${encodeURIComponent(user)}`, { method: 'DELETE' }),
+  admin: () => call<DatosAdmin>('/api/admin'),
   feedback: (p: { user: string; message_id: string; rating: Rating; content?: string }) =>
     call<void>('/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(p) }),
   comentar: (texto: string, conversation_id?: string) =>

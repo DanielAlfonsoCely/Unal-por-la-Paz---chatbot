@@ -14,6 +14,7 @@ ID="$(printf %s "$ID" | tr -d '[:space:]')"; SECRETO="$(printf %s "$SECRETO" | t
 case "$ID" in *.apps.googleusercontent.com) ;; *) echo "Ese ID no parece correcto (debe terminar en .apps.googleusercontent.com)"; exit 1;; esac
 [ -n "$SECRETO" ] || { echo "El secreto quedó vacío"; exit 1; }
 read -rp "Correos que entran en esta prueba, separados por coma: " CORREOS
+read -rp "De esos, cuáles ven el panel /admin: " ADMIN
 {
   grep -E '^(DIFY_APP_KEY|MARCAR_SUGERIDAS|PREGUNTAS_INICIALES)=' .env.v3.local
   echo "DEMO_MODE=false"
@@ -22,6 +23,7 @@ read -rp "Correos que entran en esta prueba, separados por coma: " CORREOS
   echo "GOOGLE_CLIENT_ID=$ID"
   echo "GOOGLE_CLIENT_SECRET=$SECRETO"
   echo "CORREOS_EQUIPO=$(printf %s "$CORREOS" | tr -d '[:space:]')"
+  echo "CORREOS_ADMIN=$(printf %s "$ADMIN" | tr -d '[:space:]')"
   echo "CORREOS_PROFES="
   echo "PROFES_HASTA=2026-12-16"
 } > .env.v4.local

@@ -19,3 +19,15 @@ export function acceso(correo?: string | null): Acceso {
   const fin = /^\d{4}-\d{2}-\d{2}$/.test(hasta) ? Date.parse(`${hasta}T23:59:59-05:00`) : NaN
   return Number.isFinite(fin) && Date.now() <= fin ? 'ok' : 'vencido'
 }
+
+/** Todas las personas invitadas, para el panel. */
+export const invitados = () => [
+  ...new Map([
+    ...lista(process.env.CORREOS_PROFES).map((c) => [c, 'Profesor'] as const),
+    ...lista(process.env.CORREOS_EQUIPO).map((c) => [c, 'Equipo'] as const),
+  ]),
+].map(([correo, grupo]) => ({ correo, grupo }))
+
+/** CORREOS_ADMIN=a@x,b@y: quién ve /admin. Además tiene que poder entrar al chat. */
+export const esAdmin = (correo?: string | null) =>
+  loginActivo() && acceso(correo) === 'ok' && lista(process.env.CORREOS_ADMIN).includes((correo || '').trim().toLowerCase())

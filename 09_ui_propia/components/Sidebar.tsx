@@ -21,6 +21,7 @@ type Props = {
   setConfirmId: (id?: string) => void
   filtros?: ReactNode
   correo?: string
+  admin?: boolean
 }
 
 function fecha(ts: number) {
@@ -84,6 +85,7 @@ export default function Sidebar(p: Props) {
             <Buzon conversationId={p.currentId} />
             <div className="side-cuenta">
               <span title={p.correo}>{p.correo}</span>
+              {p.admin && <a className="link-muted" href="/admin">Panel</a>}
               <button className="link-muted" onClick={() => signOut({ callbackUrl: '/login' })}>Salir</button>
             </div>
           </div>
