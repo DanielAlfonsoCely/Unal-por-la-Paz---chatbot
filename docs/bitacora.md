@@ -289,3 +289,7 @@ Registro de lo que se ha hecho, en orden. Cada vez que se haga un commit con alg
 - Documentos por categoría (uno puede estar en varias): Reforma agraria 545, Participación Política 516, Víctimas 380, Fin del Conflicto 200, Implementación 55, Drogas 38. Sin decidir: 380.
 - **Excel** `entregables/Categorias_corpus_chatbot_paz.xlsx` (`armar_excel_categorias.py`): hojas Resumen, Resultados y Sin decidir. Resultados y Sin decidir traen el resumen de cada documento (agregado a Resultados el 8-dic). Las categorías van en una sola columna, sin separar la principal. Reemplaza a `Documentos_sin_categoria.xlsx`, ya borrado. El script arregla las tildes dañadas que traen algunos registros del repositorio. Los Sin decidir seguramente se vuelven a mirar con la IA.
 - **Aviso de privacidad** en el login de la UI v4, debajo del botón de Google (aprobado por Natalia): "Durante la prueba, el equipo del proyecto podrá revisar las conversaciones y comentarios." Compila; falta reconstruir el contenedor en el Nodo 10.
+
+## 9 dic 2026 — Preguntas iniciales actualizadas
+
+- Natalia/Daniela cambiaron 4 de las 18 preguntas en el doc "Tareas finales prototipo Chatbot": la tercera de Víctimas (aportes y limitaciones del SIVJRNR a la reconciliación) y las tres de Implementación (ahora dicen "Acuerdo de Paz del 2016"). Actualizadas en `09_ui_propia/lib/preguntas.ts`. En la de PNIS se dejó "Sustitución de Cultivos de Uso Ilícito", el nombre completo del programa (al doc le falta "Cultivos").

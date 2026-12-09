@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────
-// Preguntas iniciales de la bienvenida (Natalia/Daniela, doc "Tareas finales prototipo Chatbot", 2-dic).
+// Preguntas iniciales de la bienvenida (Natalia/Daniela, doc "Tareas finales prototipo Chatbot", 2-dic; actualizadas el 9-dic).
 // 3 por cada uno de los 6 puntos del Acuerdo Final. Cada conversación nueva muestra N al azar
 // (PREGUNTAS_INICIALES en el .env, 4 por defecto), cada una de un punto distinto.
 // ─────────────────────────────────────────────────────────────
@@ -42,15 +42,15 @@ export const PREGUNTAS_POR_PUNTO: { punto: string; preguntas: string[] }[] = [
     preguntas: [
       'En términos metodológicos, ¿cuál fue la diferencia entre la Comisión de la Verdad y otras experiencias de esclarecimiento en el marco de conflictos armados?',
       '¿Cuáles han sido los efectos derivados de la implementación de la Jurisdicción Especial para la Paz?',
-      '¿Cuáles han sido las medidas de reparación integral con mayor acogida por las víctimas del conflicto armado?',
+      '¿Cuáles han sido los principales aportes y limitaciones del Sistema Integral para la Paz (SIVJRNR) para la contribución a la reconciliación de la sociedad colombiana en su conjunto?',
     ],
   },
   {
     punto: 'Implementación, Verificación y Refrendación',
     preguntas: [
-      '¿Qué condiciones hicieron posible la firma del Acuerdo de Paz?',
-      '¿Qué efectos de la implementación del Acuerdo han beneficiado a la sociedad colombiana en su conjunto?',
-      '¿Cuáles han sido las dificultades de los mecanismos institucionales de implementación, verificación y refrendación?',
+      '¿Qué condiciones hicieron posible la firma del Acuerdo de Paz del 2016 en Colombia?',
+      '¿Qué componentes de la implementación del Acuerdo de Paz del 2016 han beneficiado a la sociedad colombiana en su conjunto?',
+      '¿Cuáles han sido las dificultades de los mecanismos institucionales de implementación, verificación y refrendación del Acuerdo de Paz del 2016?',
     ],
   },
 ]
