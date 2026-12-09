@@ -14,6 +14,8 @@ export type AppParams = {
   /** Cuántas preguntas iniciales sortear (PREGUNTAS_INICIALES del .env; 4 por defecto). */
   n_iniciales?: number
   user_input_form: InputField[]
+  /** v5: los filtros se pueden cambiar en plena conversación (FILTROS_EN_PREGUNTA=true) */
+  filtros_editables?: boolean
   demo: boolean
   configured: boolean
 }
@@ -47,6 +49,8 @@ export type ChatMessage = {
   /** id del mensaje en Dify (para el 👍/👎) y valoración ya guardada */
   difyId?: string
   rating?: Rating
+  /** v5: en esta pregunta cambiaron los filtros; chips con los nuevos ([] = sin filtros) */
+  filtrosNuevos?: { chips: string[]; primero: boolean }
 }
 
 // n: "1", "2"... (repositorio UNAL) o "A", "B"... (documentos de contexto general, ref = true) — 30-nov

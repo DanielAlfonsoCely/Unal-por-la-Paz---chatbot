@@ -3,6 +3,7 @@ import { difyFetch, errorJson, isConfigured, isDemo, networkError, noKeyError, t
 import { alTerminar, entrar } from '@/lib/server/demanda'
 import { demoChatStream } from '@/lib/server/demo'
 import { badUser, usuarioDe } from '@/lib/server/user'
+import { armarMarca, VARIABLES_FILTRO } from '@/lib/marcaFiltros'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -19,7 +20,7 @@ export async function POST(req: NextRequest) {
   }
   const user = await usuarioDe(req, body.user)
   if (!user) return badUser()
-  let query = typeof body.query === 'string' ? body.query.replace(/\u2063/g, '').trim() : ''
+  let query = typeof body.query === 'string' ? body.query.replace(/[\u2063\u2064]/g, '').trim() : ''
   if (!query) return errorJson(400, 'Escribe una pregunta.')
   if (query.length > 4000) return errorJson(400, 'La pregunta es demasiado larga (máximo 4000 caracteres).')
   const conversation_id = typeof body.conversation_id === 'string' && body.conversation_id ? body.conversation_id : undefined
@@ -35,6 +36,13 @@ export async function POST(req: NextRequest) {
   // se salte "Preparar pregunta". Solo si MARCAR_SUGERIDAS=true (.env.v3.local); la v1 y la v2 no la reciben.
   if (body.sugerida === true && (process.env.MARCAR_SUGERIDAS || '').trim().toLowerCase() === 'true') {
     query = '\u2063' + query
+  }
+
+  // v5 (9-dic): con FILTROS_EN_PREGUNTA=true los filtros van al final de la pregunta (Dify congela los inputs en la
+  // primera pregunta y así no se podrían cambiar). Ver lib/marcaFiltros.ts y el Chatflow v4.
+  if ((process.env.FILTROS_EN_PREGUNTA || '').trim().toLowerCase() === 'true') {
+    query += armarMarca(inputs)
+    for (const v of VARIABLES_FILTRO) delete inputs[v]
   }
 
   if (isDemo()) return demoChatStream({ query, user, conversation_id, signal: req.signal })

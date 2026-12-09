@@ -3,6 +3,7 @@ import { invitados } from '@/lib/acceso'
 import { difyFetch, isConfigured, isDemo } from '@/lib/server/dify'
 import { leerComentarios } from '@/lib/server/comentarios'
 import type { DatosAdmin, Rating } from '@/lib/types'
+import { leerMarca } from '@/lib/marcaFiltros'
 
 type Conv = { id: string; name?: string; created_at: number; updated_at?: number }
 type Msg = { id: string; query: string; answer: string; created_at: number; feedback?: { rating?: Rating } | null }
@@ -93,7 +94,7 @@ export async function datosAdmin(): Promise<DatosAdmin> {
       ultima: ms.length ? ms[ms.length - 1].created_at : c.updated_at || c.created_at,
       mensajes: ms.map((m) => ({
         id: m.id,
-        pregunta: (m.query || '').replace(/⁣/g, ''),
+        pregunta: leerMarca(m.query || '').texto,
         respuesta: m.answer || '',
         fecha: m.created_at,
         rating: m.feedback?.rating ?? null,

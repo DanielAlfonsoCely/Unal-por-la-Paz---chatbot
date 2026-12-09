@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Header from './Header'
 import Sidebar from './Sidebar'
-import { FilterChips, FilterPanel, FilterSummary, filtrosParaEnviar, UNICO } from './Filters'
+import { FilterChips, FilterPanel, FilterSummary, filtrosParaEnviar, NOTA_EDITABLE, resumenFiltros, UNICO } from './Filters'
 import Composer from './Composer'
 import MessageView from './Message'
 import { IconAlert, IconChevron, IconFilter } from './icons'
@@ -12,7 +12,10 @@ import { getUserId } from '@/lib/user'
 import { parseAnswer } from '@/lib/parse'
 import { AVISO, BIENVENIDA, MODOS, MOSTRAR_SELECTOR_MODO, VARIABLE_MODO } from '@/lib/config'
 import { sortearPreguntas } from '@/lib/preguntas'
+import { leerMarca } from '@/lib/marcaFiltros'
 import type { AppParams, ChatMessage, Conversation } from '@/lib/types'
+
+const ordenar = (o: Record<string, string>) => Object.keys(o).sort().map((k) => [k, o[k]])
 
 const tmpId = () => `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 
@@ -54,6 +57,8 @@ export default function ChatApp({ correo, admin, borrar = true }: { correo?: str
   const abortRef = useRef<AbortController | null>(null)
   const taskRef = useRef<string | undefined>(undefined)
   const convRef = useRef<string | undefined>(undefined)
+  // v5: filtros con que se mandó la última pregunta de esta conversación (para marcar en el hilo cuándo cambian)
+  const ultimosRef = useRef<Record<string, string> | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   const innerRef = useRef<HTMLDivElement>(null)
   const stickRef = useRef(true)
@@ -139,9 +144,17 @@ export default function ChatApp({ correo, admin, borrar = true }: { correo?: str
       stickRef.current = true
 
       const botId = tmpId()
+      const enviados = filtrosParaEnviar(filters)       // resuelve "Solo ese año" y quita lo vacío
+      let filtrosNuevos: ChatMessage['filtrosNuevos']
+      if (params?.filtros_editables) {
+        const antes = ultimosRef.current
+        const cambio = antes ? JSON.stringify(ordenar(antes)) !== JSON.stringify(ordenar(enviados)) : Object.keys(enviados).length > 0
+        if (cambio) filtrosNuevos = { chips: resumenFiltros(params.user_input_form, enviados), primero: !antes }
+        ultimosRef.current = enviados
+      }
       setMessages((ms) => [
         ...ms,
-        { id: tmpId(), role: 'user', content: query },
+        { id: tmpId(), role: 'user', content: query, filtrosNuevos },
         { id: botId, role: 'assistant', content: '', streaming: true, animate: true, phase: 'buscando' },
       ])
       setStreaming(true)
@@ -149,7 +162,6 @@ export default function ChatApp({ correo, admin, borrar = true }: { correo?: str
       abortRef.current = ac
       taskRef.current = undefined
 
-      const enviados = filtrosParaEnviar(filters)       // resuelve "Solo ese año" y quita lo vacío
       const inputs: Record<string, unknown> = { ...enviados }
       if (MOSTRAR_SELECTOR_MODO) inputs[VARIABLE_MODO] = modo
       const wasNew = !convRef.current
@@ -192,7 +204,7 @@ export default function ChatApp({ correo, admin, borrar = true }: { correo?: str
         if (wasNew) setTimeout(() => loadConversations(user), 5000)
       }
     },
-    [streaming, user, filters, modo, loadConversations],
+    [streaming, user, filters, modo, loadConversations, params],
   )
 
   const stop = useCallback(() => {
@@ -209,6 +221,7 @@ export default function ChatApp({ correo, admin, borrar = true }: { correo?: str
     if (previos.anio_desde && previos.anio_hasta === previos.anio_desde) previos.anio_hasta = UNICO   // vuelve a "Solo 2016"
     setFilters(keep ? { ...defaultFilters, ...previos } : { ...defaultFilters })
     setConvFilters({})
+    ultimosRef.current = null
     setCurrentId(undefined)
     setMessages([])
     setInput('')
@@ -229,14 +242,28 @@ export default function ChatApp({ correo, admin, borrar = true }: { correo?: str
     try {
       const data = await api.messages(user, id)
       const ms: ChatMessage[] = []
+      let antes: Record<string, string> | null = null
       data.forEach((d) => {
-        ms.push({ id: `${d.id}-q`, role: 'user', content: d.query.replace(/\u2063/g, '') })
+        const { texto, filtros } = leerMarca(d.query)
+        let filtrosNuevos: ChatMessage['filtrosNuevos']
+        if (params?.filtros_editables) {
+          const cambio = antes ? JSON.stringify(ordenar(antes)) !== JSON.stringify(ordenar(filtros)) : Object.keys(filtros).length > 0
+          if (cambio) filtrosNuevos = { chips: resumenFiltros(params.user_input_form, filtros), primero: !antes }
+          antes = filtros
+        }
+        ms.push({ id: `${d.id}-q`, role: 'user', content: texto, filtrosNuevos })
         ms.push({ id: d.id, role: 'assistant', content: d.answer || '', difyId: d.id, rating: d.rating })
       })
       stickRef.current = true
       setCurrentId(id)
       setMessages(ms)
-      setConvFilters(conversations.find((c) => c.id === id)?.inputs ?? {})
+      if (params?.filtros_editables) {
+        // sigue con los filtros de la última pregunta ("Solo 2016" vuelve a verse así)
+        const f: Record<string, string> = { ...(antes ?? {}) }
+        ultimosRef.current = antes
+        if (f.anio_desde && f.anio_hasta === f.anio_desde) f.anio_hasta = UNICO
+        setFilters({ ...defaultFilters, ...f })
+      } else setConvFilters(conversations.find((c) => c.id === id)?.inputs ?? {})
     } catch (e) {
       setBanner((e as Error).message || 'No se pudo abrir la conversación.')
       if ((e as ApiError).status === 404) loadConversations(user)
@@ -278,7 +305,17 @@ export default function ChatApp({ correo, admin, borrar = true }: { correo?: str
   }, [last, settled, messages, iniciales])
   const enConversacion = messages.length > 0 || !!currentId
   const desactivado = !user || !!notConfigured || loadingConv
-  const filtrosLaterales = enConversacion ? (
+  const editables = !!params?.filtros_editables
+  const panelFiltros = (
+    <FilterPanel
+      fields={fields}
+      values={filters}
+      onChange={(k, v) => setFilters((f) => ({ ...f, [k]: v }))}
+      onClear={() => setFilters({ ...defaultFilters })}
+      nota={editables ? NOTA_EDITABLE : undefined}
+    />
+  )
+  const filtrosLaterales = editables ? panelFiltros : enConversacion ? (
     <FilterSummary fields={fields} values={convFilters} onChange={() => newConversation(true)} disabled={streaming} />
   ) : (
     <FilterPanel
@@ -333,9 +370,10 @@ export default function ChatApp({ correo, admin, borrar = true }: { correo?: str
               {(messages.length > 0 || !!currentId) && (
                 <FilterChips
                   fields={fields}
-                  values={convFilters}
-                  onChange={() => newConversation(true)}
-                  disabled={streaming}
+                  values={editables ? filters : convFilters}
+                  onChange={editables ? () => setSidebarOpen(true) : () => newConversation(true)}
+                  disabled={editables ? false : streaming}
+                  nota={editables ? NOTA_EDITABLE : undefined}
                 />
               )}
             </div>
@@ -386,7 +424,18 @@ export default function ChatApp({ correo, admin, borrar = true }: { correo?: str
               {loadingConv && <p className="loading-conv">Cargando conversación…</p>}
 
               {messages.map((m) => (
-                <MessageView key={m.id} m={m} user={user} onSettled={onSettled} />
+                <div key={m.id} className="msg-wrap">
+                  {m.filtrosNuevos && (
+                    <div className="filtros-cambio" role="note">
+                      <IconFilter width={13} height={13} aria-hidden />
+                      <span>{m.filtrosNuevos.primero ? 'Buscando en:' : 'Filtros cambiados:'}</span>
+                      <span className="filtros-cambio-chips">
+                        {m.filtrosNuevos.chips.length ? m.filtrosNuevos.chips.join(' · ') : 'todo el repositorio (2011–2021)'}
+                      </span>
+                    </div>
+                  )}
+                  <MessageView m={m} user={user} onSettled={onSettled} />
+                </div>
               ))}
 
               {messages.length > 0 && followUps.length > 0 && !streaming && (

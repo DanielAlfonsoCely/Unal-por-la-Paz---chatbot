@@ -29,6 +29,7 @@ function normalize(raw: { opening_statement?: string; suggested_questions?: stri
     demo,
     configured: demo || isConfigured(),
     n_iniciales: nIniciales(),
+    filtros_editables: (process.env.FILTROS_EN_PREGUNTA || '').trim().toLowerCase() === 'true',
   }
 }
 

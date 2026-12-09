@@ -10,6 +10,8 @@ import { IconFilter, IconLock } from './icons'
  *   - FilterPanel: se eligen en la pantalla de bienvenida, antes de la primera pregunta.
  *   - FilterChips: ya en la conversación, solo se muestran (no se pueden cambiar) + "Cambiar filtros",
  *     que abre una conversación nueva con esos filtros ya puestos.
+ * v5 (FILTROS_EN_PREGUNTA): el FilterPanel también se usa dentro de la conversación y los cambios aplican desde la
+ * siguiente pregunta (prop nota); el Chatflow v4 lee los filtros de la pregunta.
  * Si el formulario trae anio_desde y anio_hasta, se muestran juntos como "Periodo".
  */
 
@@ -19,6 +21,8 @@ const HASTA = 'anio_hasta'
 // anio_hasta = anio_desde (ver filtrosParaEnviar).
 export const UNICO = '__unico'
 const ETIQUETA_UNICO = 'Solo ese año'
+export const NOTA_FIJA = 'Estos filtros aplican a toda la conversación. Para cambiarlos se abre una conversación nueva.'
+export const NOTA_EDITABLE = 'Puedes cambiarlos cuando quieras: aplican desde tu siguiente pregunta.'
 
 /** Lo que se manda a Dify: resuelve "Solo ese año" y quita lo vacío. */
 export function filtrosParaEnviar(values: Record<string, string>): Record<string, string> {
@@ -139,9 +143,10 @@ type PanelProps = {
   values: Record<string, string>
   onChange: (variable: string, value: string) => void
   onClear: () => void
+  nota?: string
 }
 
-export function FilterPanel({ fields, values, onChange, onClear }: PanelProps) {
+export function FilterPanel({ fields, values, onChange, onClear, nota }: PanelProps) {
   if (!fields.length) return null
   const desde = fields.find((f) => f.variable === DESDE)
   const hasta = fields.find((f) => f.variable === HASTA)
@@ -187,7 +192,7 @@ export function FilterPanel({ fields, values, onChange, onClear }: PanelProps) {
           </div>
         ))}
       </div>
-      <p className="fnote">Estos filtros aplican a toda la conversación. Para cambiarlos se abre una conversación nueva.</p>
+      <p className="fnote">{nota ?? NOTA_FIJA}</p>
       {activos > 0 && (
         <button type="button" className="link-muted fpanel-clear" onClick={onClear}>Quitar filtros</button>
       )}
@@ -201,6 +206,7 @@ type ChipsProps = {
   values: Record<string, string>
   onChange?: () => void
   disabled?: boolean
+  nota?: string
 }
 
 export function resumenFiltros(fields: InputField[], values: Record<string, string>): string[] {
@@ -217,7 +223,7 @@ export function resumenFiltros(fields: InputField[], values: Record<string, stri
   return chips
 }
 
-export function FilterChips({ fields, values, onChange, disabled }: ChipsProps) {
+export function FilterChips({ fields, values, onChange, disabled, nota }: ChipsProps) {
   if (!fields.length) return null
   const chips = resumenFiltros(fields, filtrosParaEnviar(values))
   return (
@@ -233,9 +239,7 @@ export function FilterChips({ fields, values, onChange, disabled }: ChipsProps) 
           <button type="button" className="link-muted fchips-change" onClick={onChange} disabled={disabled}>
             Cambiar filtros
           </button>
-          <span className="fchips-note fnote">
-            Estos filtros aplican a toda la conversación. Para cambiarlos se abre una conversación nueva.
-          </span>
+          <span className="fchips-note fnote">{nota ?? NOTA_FIJA}</span>
         </>
       )}
     </div>

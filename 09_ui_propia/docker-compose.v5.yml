@@ -1,0 +1,21 @@
+# v5 (9-dic): PRUEBA de filtros que se cambian en plena conversación. Usa el Chatflow v4 de Dify (app aparte).
+# Sin login y solo en el propio Nodo 10 (127.0.0.1): se entra por túnel SSH (ssh -L 3005:localhost:3005 nodo10).
+# No toca producción (v4, puerto 3004).
+# Primero:  bash crear_env_v5.sh      (crea .env.v5.local con la clave de la app v4 de Dify)
+# Luego:    docker compose -f docker-compose.v5.yml -p unal-paz-ui-v5 up -d --build
+services:
+  ui-v5:
+    build: .
+    image: unal-paz-ui:v5
+    container_name: unal-paz-ui-v5
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3005:3000"
+    env_file:
+      - .env.v5.local
+    environment:
+      DIFY_API_URL: http://host.docker.internal/v1
+      FILTROS_EN_PREGUNTA: "true"
+      MARCAR_SUGERIDAS: "true"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
