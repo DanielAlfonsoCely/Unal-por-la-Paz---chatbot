@@ -35,6 +35,19 @@ export function filtrosParaEnviar(values: Record<string, string>): Record<string
   return out
 }
 
+/**
+ * Años que no se pueden elegir (9-dic): en "Hasta", los anteriores a "Desde" y el mismo año (para un solo año está
+ * "Solo 2019"); en "Desde" (despues = true), los posteriores a "Hasta" y el mismo año.
+ */
+function antesDe(opciones: string[], otro: string | undefined, despues: boolean): string[] {
+  const n = parseInt(otro || '', 10)
+  if (!Number.isFinite(n)) return []
+  return opciones.filter((o) => {
+    const x = parseInt(o, 10)
+    return Number.isFinite(x) && (despues ? x >= n : x <= n)
+  })
+}
+
 function etiquetaCorta(f: InputField) {
   return f.label.replace(/\s*\(incluido\)\s*/i, '').trim()
 }
@@ -48,9 +61,10 @@ type SelectProps = {
   extra?: { value: string; label: string; disabled?: boolean }   // opción especial al inicio (después de "Todos")
   onChange: (v: string) => void
   compact?: boolean
+  bloqueadas?: string[]   // se ven pero no se pueden elegir (p. ej. "Hasta" antes de "Desde")
 }
 
-function FilterSelect({ label, value, options, placeholder, onChange, compact, extra }: SelectProps) {
+function FilterSelect({ label, value, options, placeholder, onChange, compact, extra, bloqueadas = [] }: SelectProps) {
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
   // Si abajo no cabe la lista (p. ej. "Sede" al final de la barra lateral), se abre hacia arriba.
@@ -59,6 +73,11 @@ function FilterSelect({ label, value, options, placeholder, onChange, compact, e
   const ref = useRef<HTMLDivElement>(null)
   const listId = useId()
   const items = ['', ...(extra && !extra.disabled ? [extra.value] : []), ...options]
+  const libre = (i: number) => i >= 0 && i < items.length && !bloqueadas.includes(items[i])
+  const mover = (desde: number, paso: number) => {
+    for (let i = desde + paso; i >= 0 && i < items.length; i += paso) if (libre(i)) return i
+    return desde
+  }
   const texto = (o: string) => (o === '' ? placeholder : extra && o === extra.value ? extra.label : o)
 
   useEffect(() => {
@@ -84,6 +103,7 @@ function FilterSelect({ label, value, options, placeholder, onChange, compact, e
     setOpen(true)
   }
   const elegir = (v: string) => {
+    if (bloqueadas.includes(v)) return
     onChange(v)
     setOpen(false)
   }
@@ -95,8 +115,8 @@ function FilterSelect({ label, value, options, placeholder, onChange, compact, e
     }
     if (!open) return
     if (e.key === 'Escape') { e.preventDefault(); setOpen(false) }
-    else if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => Math.min(items.length - 1, a + 1)) }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(0, a - 1)) }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => mover(a, 1)) }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => mover(a, -1)) }
     else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); elegir(items[active]) }
     else if (e.key === 'Tab') setOpen(false)
   }
@@ -123,8 +143,9 @@ function FilterSelect({ label, value, options, placeholder, onChange, compact, e
               key={o || '__todos'}
               role="option"
               aria-selected={o === value}
-              className={`fsel-opt${o === value ? ' fsel-opt-on' : ''}${i === active ? ' fsel-opt-active' : ''}${extra && o === extra.value ? ' fsel-opt-extra' : ''}`}
-              onMouseEnter={() => setActive(i)}
+              aria-disabled={bloqueadas.includes(o) || undefined}
+              className={`fsel-opt${o === value ? ' fsel-opt-on' : ''}${i === active ? ' fsel-opt-active' : ''}${extra && o === extra.value ? ' fsel-opt-extra' : ''}${bloqueadas.includes(o) ? ' fsel-opt-off' : ''}`}
+              onMouseEnter={() => libre(i) && setActive(i)}
               onMouseDown={(e) => { e.preventDefault(); elegir(o) }}
             >
               <span>{texto(o)}</span>
@@ -168,7 +189,7 @@ export function FilterPanel({ fields, values, onChange, onClear, nota }: PanelPr
               <div className="fperiod-item">
                 <span className="fperiod-label">Desde</span>
                 <FilterSelect compact label="Desde" value={values[DESDE] || ''} options={opciones(desde)}
-                  placeholder="Todos" onChange={(v) => {
+                  placeholder="Todos" bloqueadas={antesDe(opciones(desde), values[HASTA], true)} onChange={(v) => {
                     onChange(DESDE, v)
                     if (!v && values[HASTA] === UNICO) onChange(HASTA, '')
                   }} />
@@ -177,7 +198,7 @@ export function FilterPanel({ fields, values, onChange, onClear, nota }: PanelPr
               <div className="fperiod-item">
                 <span className="fperiod-label">Hasta</span>
                 <FilterSelect compact label="Hasta" value={values[HASTA] || ''} options={opciones(hasta)}
-                  placeholder="Todos" onChange={(v) => onChange(HASTA, v)}
+                  placeholder="Todos" bloqueadas={antesDe(opciones(hasta), values[DESDE], false)} onChange={(v) => onChange(HASTA, v)}
                   extra={{ value: UNICO, label: values[DESDE] ? `Solo ${values[DESDE]}` : ETIQUETA_UNICO, disabled: !values[DESDE] }} />
               </div>
             </div>

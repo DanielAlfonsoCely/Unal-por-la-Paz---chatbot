@@ -616,3 +616,4 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 .msg-wrap { display: contents; }
 .filtros-cambio { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 18px 0 6px; font-size: 0.8rem; color: var(--gris-oscuro); }
 .filtros-cambio-chips { font-weight: 600; color: var(--verde-oscuro); }
+.fsel-opt.fsel-opt-off, .fsel-opt.fsel-opt-off:hover { color: #8a8d8f; background: #e4e6e1; cursor: not-allowed; }
