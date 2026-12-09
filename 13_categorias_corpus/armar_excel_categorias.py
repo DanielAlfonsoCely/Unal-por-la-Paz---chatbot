@@ -68,9 +68,9 @@ ws.append(["Sin subcategoría", sum(not d["subcategorias"] for d in docs)])
 ws.column_dimensions["A"].width, ws.column_dimensions["B"].width = 62, 14
 
 hoja(wb.create_sheet("Resultados"),
-     [("N°", 6), ("Título", 60), ("Año", 8), ("Tipo", 26), ("Categorías", 50), ("Subcategorías", 56), ("Link", 48), ("ID", 14)],
+     [("N°", 6), ("Título", 60), ("Año", 8), ("Tipo", 26), ("Categorías", 50), ("Subcategorías", 56), ("Resumen", 85), ("Link", 48), ("ID", 14)],
      [[n, d["Título"], anio(d["Año"]), d["Tipo"].replace("–", "-"), "\n".join(d["categorias"]) or "Sin decidir",
-       "\n".join(d["subcategorias"]), d["Link"], d["ID"]] for n, d in enumerate(docs, 1)], 70)
+       "\n".join(d["subcategorias"]), d["Resumen"], d["Link"], d["ID"]] for n, d in enumerate(docs, 1)], 70)
 hoja(wb.create_sheet("Sin decidir"),
      [("N°", 6), ("Título", 48), ("De qué trata", 42), ("Resumen", 85), ("Decisión", 30), ("Comentarios", 35), ("Link", 48), ("ID", 14)],
      [[n, d["Título"], d["tema"], d["Resumen"], "", "", d["Link"], d["ID"]] for n, d in enumerate(sin, 1)], 90)
